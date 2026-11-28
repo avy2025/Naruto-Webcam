@@ -1,5 +1,20 @@
 export type JutsuType = 'none' | 'rasengan' | 'chidori' | 'shadow-clone';
 
+export type CameraFilterId =
+  | 'normal'
+  | 'sharingan'
+  | 'byakugan'
+  | 'sage-mode'
+  | 'chakra-vision'
+  | 'naruto-aura';
+
+export interface CameraFilterOption {
+  id: CameraFilterId;
+  name: string;
+  badge: string;
+  color: string;
+}
+
 export interface NormalizedPoint {
   x: number;
   y: number;
@@ -33,4 +48,5 @@ export interface StudioSettings {
   soundEnabled: boolean;
   mirrorFeed: boolean;
   cloneCount: number; // 2 or 4
+  filter: CameraFilterId;
 }
