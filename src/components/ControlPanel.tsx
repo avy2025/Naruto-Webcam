@@ -8,7 +8,7 @@ import { TrackerStatus } from '../hooks/useHandTracker';
 
 interface ControlPanelProps {
   activeJutsu: JutsuType;
-  onSelectJutsu: (jutsu: JutsuType) => void;
+  onSelectJutsu?: (jutsu: JutsuType) => void;
   detectionInfo: HandDetectionState;
   trackerStatus: TrackerStatus;
   cameraActive: boolean;
@@ -16,36 +16,8 @@ interface ControlPanelProps {
   onUpdateSettings: (patch: Partial<StudioSettings>) => void;
 }
 
-const JUTSU_OPTIONS: {
-  id: JutsuType;
-  name: string;
-  trigger: string;
-  shortcut: string;
-}[] = [
-  { id: 'none', name: 'Clear Jutsu', trigger: 'Neutral stance', shortcut: '0' },
-  {
-    id: 'rasengan',
-    name: 'Rasengan',
-    trigger: 'Open Palm (5 fingers)',
-    shortcut: '1',
-  },
-  {
-    id: 'chidori',
-    name: 'Chidori',
-    trigger: 'Lightning Claw / Fist',
-    shortcut: '2',
-  },
-  {
-    id: 'shadow-clone',
-    name: 'Multi Shadow Clone',
-    trigger: 'Two-Finger Cross Seal',
-    shortcut: '3',
-  },
-];
-
 export function ControlPanel({
   activeJutsu,
-  onSelectJutsu,
   detectionInfo,
   trackerStatus,
   cameraActive,
@@ -64,41 +36,20 @@ export function ControlPanel({
 
   return (
     <aside className="flex flex-col gap-6 rounded-2xl border border-zinc-800 bg-[#121216] p-5">
-      {/* Jutsu Selector */}
+      {/* Jutsu Status */}
       <div>
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="font-display text-base font-semibold text-zinc-100">
-            Active Jutsu
+            Jutsu Status
           </h2>
-          <span className="text-xs text-zinc-400">Keys 0–3</span>
+          <span className="text-xs text-zinc-400">Hand Sign Driven</span>
         </div>
 
-        <div className="mt-3 grid grid-cols-1 gap-2">
-          {JUTSU_OPTIONS.map((item) => {
-            const isActive = activeJutsu === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onSelectJutsu(item.id)}
-                className={`flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition ${
-                  isActive
-                    ? 'border-[#F97316] bg-[#F97316]/12 text-white'
-                    : 'border-zinc-800 bg-zinc-900/60 text-zinc-300 hover:border-zinc-700 hover:text-white'
-                }`}
-              >
-                <div className="min-w-0">
-                  <div className="text-sm font-medium truncate">{item.name}</div>
-                  <div className="text-xs text-zinc-400 truncate">
-                    {item.trigger}
-                  </div>
-                </div>
-                <span className="font-mono text-xs text-zinc-500 shrink-0">
-                  {item.shortcut}
-                </span>
-              </button>
-            );
-          })}
+        <div className="mt-3 p-3 rounded-xl border border-zinc-800 bg-zinc-900/60">
+          <div className="text-xs text-zinc-400">Active Jutsu:</div>
+          <div className="text-sm font-bold text-white capitalize mt-0.5">
+            {activeJutsu === 'none' ? 'None (Neutral Stance)' : activeJutsu.replace('-', ' ')}
+          </div>
         </div>
       </div>
 

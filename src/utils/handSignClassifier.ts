@@ -106,24 +106,24 @@ export function classifyHandSigns(
     };
   }
 
-  // Rasengan: Open Palm (all 4 main fingers extended)
+  // Rasengan Seal: Open Palm (all 4 main fingers extended, clear open hand)
   if (extendedCount >= 4) {
     return {
       jutsu: 'rasengan',
       signLabel: 'Open Palm (Rasengan)',
       confidence: f.thumb ? 0.95 : 0.88,
       anchor: {
-        x: mapX((primary[0].x * 0.35 + primary[9].x * 0.65)),
+        x: mapX(primary[0].x * 0.35 + primary[9].x * 0.65),
         y: primary[0].y * 0.35 + primary[9].y * 0.65 - 0.04,
       },
     };
   }
 
-  // Chidori: Tense Claw / Fist / Index Strike (0-1 main fingers extended or 3-finger claw)
-  if (extendedCount <= 1 || (f.index && !f.middle && !f.ring)) {
+  // Chidori Seal: Tense Claw / Closed Fist / Lightning thrust (0-1 main fingers extended)
+  if (extendedCount <= 1) {
     return {
       jutsu: 'chidori',
-      signLabel: 'Lightning Claw (Chidori)',
+      signLabel: 'Lightning Claw / Fist (Chidori)',
       confidence: 0.89,
       anchor: {
         x: mapX(primary[9].x),
@@ -132,9 +132,11 @@ export function classifyHandSigns(
     };
   }
 
+  // Neutral ready hand detected (2-3 fingers in intermediate relaxed stance)
+  // MUST return 'none' so no Jutsu is prematurely activated!
   return {
-    jutsu: 'chidori',
-    signLabel: 'Hand Pose Ready',
+    jutsu: 'none',
+    signLabel: 'Hand Centered · Awaiting Seal',
     confidence: 0.72,
     anchor: palmCenter,
   };

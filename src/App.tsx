@@ -19,7 +19,8 @@ export function App() {
   const [hasInitializedTraining, setHasInitializedTraining] = useState(false);
   const [trainingOpen, setTrainingOpen] = useState(false);
 
-  const [activeJutsu, setActiveJutsu] = useState<JutsuType>('rasengan');
+  // STATE 1 & 2: No jutsu is active by default; becomes active ONLY after hand-sign sequence validation
+  const [activeJutsu, setActiveJutsu] = useState<JutsuType>('none');
   const [cameraActive, setCameraActive] = useState(false);
   const [trackerStatus, setTrackerStatus] = useState<TrackerStatus>('idle');
   const [detectionInfo, setDetectionInfo] = useState<HandDetectionState>({
@@ -36,6 +37,7 @@ export function App() {
     soundEnabled: false,
     mirrorFeed: true,
     cloneCount: 2,
+    filter: 'normal',
   });
   const [gallery, setGallery] = useState<CapturedMediaItem[]>([]);
 
@@ -128,7 +130,6 @@ export function App() {
         selectedId={explorerSelectedId}
         onSelectId={(id) => {
           setExplorerSelectedId(id);
-          setActiveJutsu(id);
         }}
         onClose={handleCloseExplorer}
         onMeetTeam={handleMeetTeamFromExplorer}
