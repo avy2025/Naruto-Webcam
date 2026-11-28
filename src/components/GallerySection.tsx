@@ -43,14 +43,17 @@ export function GallerySection({ items, onDelete }: GallerySectionProps) {
     >
       <div className="flex flex-wrap items-baseline justify-between gap-4">
         <div>
-          <h2 className="font-display text-2xl font-bold tracking-tight text-zinc-100">
-            Captured Media
+          <p className="text-xs font-bold tracking-[0.2em] text-[#F97316] uppercase font-sans">
+            ARCHIVED SESSIONS
+          </p>
+          <h2 className="mt-1 font-display text-2xl font-extrabold tracking-normal text-[#F5E6C8] uppercase sm:text-3xl">
+            CAPTURED MEDIA
           </h2>
-          <p className="mt-1 text-sm text-zinc-400">
+          <p className="mt-1.5 text-sm leading-relaxed text-zinc-300 font-sans">
             Snapshots and recorded jutsu clips saved locally in your session.
           </p>
         </div>
-        <span className="font-mono text-xs tabular-nums text-zinc-400">
+        <span className="font-mono text-xs tabular-nums tracking-wider text-zinc-400 uppercase">
           {items.length} {items.length === 1 ? 'item' : 'items'}
         </span>
       </div>

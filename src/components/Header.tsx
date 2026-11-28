@@ -20,7 +20,7 @@ export function Header({
         <button
           type="button"
           onClick={onReturnToVillage}
-          className="font-display text-lg font-bold tracking-tight text-zinc-100 transition-colors hover:text-[#F97316] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#F97316]"
+          className="font-display text-base sm:text-lg font-bold tracking-[0.15em] text-[#F5E6C8] uppercase transition-colors hover:text-[#F97316] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#F97316]"
         >
           Naruto WebCam
         </button>
@@ -28,30 +28,30 @@ export function Header({
         {/* Zone 2: Concise single-line navigation links */}
         <nav
           aria-label="Training Studio Navigation"
-          className="hidden items-center gap-7 text-sm font-medium text-zinc-400 md:flex"
+          className="hidden items-center gap-7 text-xs font-semibold tracking-wider uppercase text-zinc-400 font-sans md:flex"
         >
           <button
             type="button"
             onClick={onReturnToVillage}
-            className="transition-colors hover:text-zinc-100 whitespace-nowrap shrink-0"
+            className="transition-colors hover:text-[#F5E6C8] whitespace-nowrap shrink-0"
           >
             Village Journey
           </button>
           <a
             href="#studio"
-            className="transition-colors hover:text-zinc-100 whitespace-nowrap shrink-0"
+            className="transition-colors hover:text-[#F5E6C8] whitespace-nowrap shrink-0"
           >
             Training Studio
           </a>
           <a
             href="#jutsu-guide"
-            className="transition-colors hover:text-zinc-100 whitespace-nowrap shrink-0"
+            className="transition-colors hover:text-[#F5E6C8] whitespace-nowrap shrink-0"
           >
             Jutsu Guide
           </a>
           <a
             href="#gallery"
-            className="transition-colors hover:text-zinc-100 whitespace-nowrap shrink-0"
+            className="transition-colors hover:text-[#F5E6C8] whitespace-nowrap shrink-0"
           >
             Captures ({galleryCount})
           </a>
@@ -62,10 +62,10 @@ export function Header({
           <button
             type="button"
             onClick={onToggleCamera}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F97316] ${
+            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 font-title text-xs font-bold tracking-wider uppercase transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F97316] ${
               cameraActive
                 ? 'border border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800'
-                : 'bg-[#F97316] text-zinc-950 hover:bg-[#FB923C]'
+                : 'bg-[#F97316] text-zinc-950 hover:bg-[#FB923C] shadow-md'
             }`}
           >
             {cameraActive ? (

@@ -72,10 +72,10 @@ export function JutsuExplorerModal({
               <KonohaLeafSymbol className="h-5 w-5" />
             </span>
             <div className="min-w-0">
-              <p className="text-[11px] font-semibold tracking-[0.16em] text-[#F5E6C8]/75 uppercase">
+              <p className="text-[11px] font-bold tracking-[0.2em] text-[#F5E6C8]/75 uppercase font-sans">
                 Konohagakure · Shinobi Training Scroll
               </p>
-              <h2 className="font-display text-xl font-bold tracking-wide text-[#F5E6C8] sm:text-2xl truncate">
+              <h2 className="font-display text-xl font-extrabold tracking-normal text-[#F5E6C8] sm:text-2xl truncate uppercase">
                 JUTSU &amp; HAND-SIGN MANUAL
               </h2>
             </div>
@@ -85,7 +85,7 @@ export function JutsuExplorerModal({
             type="button"
             onClick={onClose}
             aria-label="Close Jutsu Explorer"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#F5E6C8]/20 bg-black/40 px-3 py-2 text-xs font-semibold text-[#F5E6C8] transition hover:border-[#F97316] hover:text-white shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#F5E6C8]/20 bg-black/40 px-3.5 py-2 font-title text-xs font-bold tracking-wider text-[#F5E6C8] transition hover:border-[#F97316] hover:text-white shrink-0 uppercase"
           >
             <X className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">CLOSE</span>

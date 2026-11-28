@@ -366,13 +366,13 @@ export function KonohaJourney({
           />
 
           {/* Minimal unobtrusive top identity bar */}
-          <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-4 px-5 py-4 md:px-10 md:py-5">
-            <div className="inline-flex items-center gap-2.5 rounded-lg bg-black/45 px-3 py-1.5 backdrop-blur-sm border border-[#F5E6C8]/15">
+          <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-4 px-5 py-4 md:px-10 md:py-6">
+            <div className="inline-flex items-center gap-2.5 rounded-full bg-black/60 px-4 py-2 backdrop-blur-md border border-[#F5E6C8]/15 shadow-lg">
               <KonohaLeafSymbol className="h-4 w-4 text-[#F97316]" />
-              <span className="font-display text-sm font-semibold tracking-wider text-[#F5E6C8] whitespace-nowrap shrink-0">
+              <span className="font-display text-xs font-bold tracking-[0.2em] text-[#F5E6C8] uppercase whitespace-nowrap shrink-0">
                 NARUTO WEBCAM
               </span>
-              <span className="hidden text-xs text-zinc-300/80 sm:inline">
+              <span className="hidden text-xs tracking-wide text-zinc-400 font-sans sm:inline">
                 · {STAGES[activeStageIdx].label}
               </span>
             </div>
@@ -381,7 +381,7 @@ export function KonohaJourney({
               <button
                 type="button"
                 onClick={onStartTraining}
-                className="pointer-events-auto inline-flex items-center gap-2 rounded-lg border border-[#F97316]/60 bg-black/65 px-3.5 py-2 text-xs font-semibold text-[#FDBA74] backdrop-blur-sm transition hover:bg-[#F97316] hover:text-zinc-950"
+                className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-[#F97316]/60 bg-black/75 px-4 py-2 text-xs font-semibold tracking-wider text-[#FDBA74] backdrop-blur-md transition hover:bg-[#F97316] hover:text-zinc-950 uppercase"
               >
                 <Camera className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Resume Training</span>
@@ -395,20 +395,20 @@ export function KonohaJourney({
           {/* ============================================================== */}
           <div
             ref={frame1Ref}
-            className="absolute inset-x-0 bottom-20 z-30 px-5 md:bottom-20 md:px-12"
+            className="absolute inset-x-0 bottom-24 z-30 px-5 md:bottom-24 md:px-14"
           >
             <div className="mx-auto max-w-6xl">
-              <div className="max-w-xl rounded-2xl border border-[#F5E6C8]/15 bg-gradient-to-tr from-black/80 via-black/60 to-black/30 p-5 backdrop-blur-[3px] sm:p-7">
+              <div className="max-w-xl rounded-2xl border border-[#F5E6C8]/20 bg-gradient-to-tr from-black/85 via-black/65 to-black/35 p-6 backdrop-blur-md sm:p-8 shadow-2xl">
                 <div
-                  className="animate-shinobi-enter inline-flex items-center gap-2 text-xs font-semibold tracking-[0.18em] text-[#F5E6C8]"
+                  className="animate-shinobi-enter inline-flex items-center gap-2 text-xs font-bold tracking-[0.22em] text-[#F5E6C8]/90 uppercase font-sans"
                   style={{ animationDelay: '60ms' }}
                 >
-                  <KonohaLeafSymbol className="h-4 w-4 text-[#84CC16]" />
+                  <KonohaLeafSymbol className="h-3.5 w-3.5 text-[#84CC16]" />
                   <span>木ノ葉隠れの里 • KONOHAGAKURE</span>
                 </div>
 
                 <h1
-                  className="animate-shinobi-enter mt-2 font-display text-4xl font-bold tracking-tight text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.9)] sm:text-6xl"
+                  className="animate-shinobi-enter mt-3 font-display text-4xl font-extrabold tracking-normal text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)] sm:text-6xl uppercase"
                   style={{ animationDelay: '150ms' }}
                 >
                   NARUTO{' '}
@@ -416,17 +416,17 @@ export function KonohaJourney({
                 </h1>
 
                 <div
-                  className="animate-shinobi-enter mt-2 flex items-center gap-3"
+                  className="animate-shinobi-enter mt-3 flex items-center gap-3"
                   style={{ animationDelay: '230ms' }}
                 >
                   <span className="h-0.5 w-8 bg-[#F97316]" aria-hidden="true" />
-                  <p className="font-display text-sm font-semibold tracking-[0.14em] text-[#F5E6C8] sm:text-base">
-                    YOUR SHINOBI JOURNEY BEGINS HERE.
+                  <p className="font-title text-sm font-semibold tracking-[0.16em] text-[#F5E6C8] uppercase sm:text-base">
+                    YOUR SHINOBI JOURNEY BEGINS HERE
                   </p>
                 </div>
 
                 <p
-                  className="animate-shinobi-enter mt-3 max-w-lg text-sm leading-relaxed text-zinc-200/95"
+                  className="animate-shinobi-enter mt-3.5 max-w-lg text-sm sm:text-base font-normal leading-relaxed text-zinc-300 font-sans"
                   style={{ animationDelay: '310ms' }}
                 >
                   Step into the Hidden Leaf Village, master the art of hand
@@ -435,13 +435,13 @@ export function KonohaJourney({
                 </p>
 
                 <div
-                  className="animate-shinobi-enter mt-5 flex flex-wrap items-center gap-4"
+                  className="animate-shinobi-enter mt-6 flex flex-wrap items-center gap-4"
                   style={{ animationDelay: '390ms' }}
                 >
                   <button
                     type="button"
                     onClick={() => scrollToStage(2)}
-                    className="group inline-flex items-center gap-2.5 rounded-lg border border-[#FDBA74]/50 bg-[#F97316] px-6 py-3 font-display text-sm font-bold tracking-[0.12em] text-zinc-950 shadow-[0_8px_28px_rgba(249,115,22,0.38)] transition-all duration-200 hover:scale-[1.02] hover:bg-[#FB923C] active:scale-[0.98]"
+                    className="group inline-flex items-center gap-2.5 rounded-lg border border-[#FDBA74]/50 bg-[#F97316] px-6 py-3 font-title text-sm font-bold tracking-[0.14em] text-zinc-950 shadow-[0_8px_28px_rgba(249,115,22,0.38)] transition-all duration-200 hover:scale-[1.02] hover:bg-[#FB923C] active:scale-[0.98] uppercase"
                   >
                     <span>ENTER THE VILLAGE</span>
                     <ArrowRight
@@ -457,12 +457,12 @@ export function KonohaJourney({
           {/* Frame 1 Secondary Bottom Scroll Indicator */}
           <div
             ref={frame1ScrollCueRef}
-            className="absolute inset-x-0 bottom-10 z-30 flex justify-center px-4 md:bottom-11"
+            className="absolute inset-x-0 bottom-8 z-30 flex justify-center px-4 md:bottom-10"
           >
             <button
               type="button"
               onClick={() => scrollToStage(2)}
-              className="inline-flex items-center gap-2 rounded-full border border-[#F5E6C8]/20 bg-black/55 px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.16em] text-[#F5E6C8]/90 backdrop-blur-sm transition hover:border-[#F97316]/60 hover:text-white"
+              className="inline-flex items-center gap-2.5 rounded-full border border-[#F5E6C8]/20 bg-black/60 px-4 py-2 text-[11px] font-semibold tracking-[0.2em] text-[#F5E6C8]/90 backdrop-blur-md transition hover:border-[#F97316]/60 hover:text-white uppercase font-sans shadow-lg"
             >
               <KonohaLeafSymbol className="h-3.5 w-3.5 text-[#84CC16]" />
               <span>SCROLL TO BEGIN YOUR JOURNEY</span>
@@ -477,37 +477,37 @@ export function KonohaJourney({
           <div
             ref={frame2Ref}
             style={{ opacity: 0, pointerEvents: 'none' }}
-            className="absolute inset-x-0 bottom-14 z-30 px-5 md:bottom-16 md:px-12"
+            className="absolute inset-x-0 bottom-20 z-30 px-5 md:bottom-20 md:px-14"
           >
             <div className="mx-auto max-w-6xl">
-              <div className="max-w-xl rounded-2xl border border-[#F5E6C8]/20 bg-gradient-to-tr from-black/85 via-black/68 to-black/35 p-5 backdrop-blur-sm sm:p-7">
-                <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.16em] text-[#F5E6C8]/85">
-                  <KonohaLeafSymbol className="h-4 w-4 text-[#F97316]" />
+              <div className="max-w-xl rounded-2xl border border-[#F5E6C8]/20 bg-gradient-to-tr from-black/85 via-black/70 to-black/40 p-6 backdrop-blur-md sm:p-8 shadow-2xl">
+                <div className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.22em] text-[#F5E6C8]/85 uppercase font-sans">
+                  <KonohaLeafSymbol className="h-3.5 w-3.5 text-[#F97316]" />
                   <span>SHINOBI ARCHIVE · MAIN STREET</span>
                 </div>
 
-                <h2 className="mt-2 font-display text-3xl font-bold tracking-tight text-white drop-shadow sm:text-5xl text-balance">
+                <h2 className="mt-3 font-display text-3xl font-extrabold tracking-normal text-white drop-shadow sm:text-5xl uppercase">
                   READY TO BECOME A{' '}
                   <span className="text-[#F97316]">SHINOBI?</span>
                 </h2>
 
-                <div className="mt-2 flex items-center gap-3">
+                <div className="mt-3 flex items-center gap-3">
                   <span className="h-0.5 w-8 bg-[#84CC16]" aria-hidden="true" />
-                  <p className="font-display text-sm font-semibold tracking-[0.14em] text-[#F5E6C8] sm:text-base">
-                    EVERY JUTSU BEGINS WITH A HAND SIGN.
+                  <p className="font-title text-sm font-semibold tracking-[0.16em] text-[#F5E6C8] uppercase sm:text-base">
+                    EVERY JUTSU BEGINS WITH A HAND SIGN
                   </p>
                 </div>
 
-                <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-zinc-200/95">
+                <p className="mt-3 max-w-lg text-sm sm:text-base font-normal leading-relaxed text-zinc-300 font-sans">
                   Learn the ancient hand signs, discover powerful Jutsu, and
                   prepare yourself for shinobi training.
                 </p>
 
-                <div className="mt-5 flex flex-wrap items-center gap-4">
+                <div className="mt-6 flex flex-wrap items-center gap-4">
                   <button
                     type="button"
                     onClick={onOpenExplorer}
-                    className="group inline-flex items-center gap-2.5 rounded-lg border border-[#FDBA74]/50 bg-[#F97316] px-5 py-2.5 font-display text-sm font-bold tracking-[0.12em] text-zinc-950 shadow-[0_8px_24px_rgba(249,115,22,0.35)] transition-all duration-200 hover:scale-[1.02] hover:bg-[#FB923C] active:scale-[0.98]"
+                    className="group inline-flex items-center gap-2.5 rounded-lg border border-[#FDBA74]/50 bg-[#F97316] px-5 py-3 font-title text-sm font-bold tracking-[0.14em] text-zinc-950 shadow-[0_8px_24px_rgba(249,115,22,0.35)] transition-all duration-200 hover:scale-[1.02] hover:bg-[#FB923C] active:scale-[0.98] uppercase"
                   >
                     <BookOpen className="h-4 w-4" aria-hidden="true" />
                     <span>EXPLORE JUTSU</span>
@@ -516,7 +516,7 @@ export function KonohaJourney({
                   <button
                     type="button"
                     onClick={() => scrollToStage(3)}
-                    className="inline-flex items-center gap-1.5 border-b border-[#F5E6C8]/40 pb-0.5 text-xs font-semibold tracking-[0.12em] text-[#F5E6C8] transition hover:border-[#F97316] hover:text-[#F97316]"
+                    className="inline-flex items-center gap-1.5 border-b border-[#F5E6C8]/40 pb-0.5 text-xs font-semibold tracking-[0.16em] text-[#F5E6C8] transition hover:border-[#F97316] hover:text-[#F97316] uppercase font-sans"
                   >
                     <span>READY? MEET YOUR TEAM</span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -533,21 +533,21 @@ export function KonohaJourney({
           <div
             ref={frame3Ref}
             style={{ opacity: 0, pointerEvents: 'none' }}
-            className={`absolute inset-x-0 bottom-12 z-30 px-4 transition-opacity duration-300 md:bottom-14 md:px-12 ${
+            className={`absolute inset-x-0 bottom-12 z-30 px-4 transition-opacity duration-300 md:bottom-16 md:px-12 ${
               trainingOpen ? 'hidden' : ''
             }`}
           >
             <div className="mx-auto max-w-4xl">
-              <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#F5E6C8]/20 bg-gradient-to-r from-black/88 via-black/78 to-black/68 px-5 py-4 backdrop-blur-md sm:flex-row sm:items-center sm:px-7 sm:py-5">
+              <div className="flex flex-col items-start justify-between gap-5 rounded-2xl border border-[#F5E6C8]/20 bg-gradient-to-r from-black/90 via-black/82 to-black/72 px-6 py-5 backdrop-blur-md sm:flex-row sm:items-center sm:px-8 sm:py-6 shadow-2xl">
                 <div className="max-w-xl">
-                  <p className="text-[11px] font-semibold tracking-[0.16em] text-[#FDBA74] uppercase">
-                    THE HIDDEN LEAF WELCOMES YOU, SHINOBI.
+                  <p className="text-[11px] font-bold tracking-[0.2em] text-[#FDBA74] uppercase font-sans">
+                    THE HIDDEN LEAF WELCOMES YOU, SHINOBI
                   </p>
-                  <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-white sm:text-4xl">
+                  <h2 className="mt-1.5 font-display text-2xl font-extrabold tracking-normal text-white sm:text-4xl uppercase">
                     YOUR TEAM IS{' '}
                     <span className="text-[#F97316]">WAITING.</span>
                   </h2>
-                  <p className="mt-1.5 text-xs leading-relaxed text-zinc-200 sm:text-sm">
+                  <p className="mt-2 text-xs sm:text-sm font-normal leading-relaxed text-zinc-300 font-sans">
                     Your friends are ready. Your training starts here. Show us
                     what you&rsquo;ve got!
                   </p>
@@ -557,12 +557,12 @@ export function KonohaJourney({
                   <button
                     type="button"
                     onClick={onStartTraining}
-                    className="group inline-flex items-center gap-2.5 rounded-lg border border-[#FDBA74]/50 bg-[#F97316] px-5 py-3 font-display text-sm font-bold tracking-[0.12em] text-zinc-950 shadow-[0_10px_30px_rgba(249,115,22,0.42)] transition-all duration-200 hover:scale-[1.02] hover:bg-[#FB923C] active:scale-[0.98] whitespace-nowrap"
+                    className="group inline-flex items-center gap-2.5 rounded-lg border border-[#FDBA74]/50 bg-[#F97316] px-6 py-3.5 font-title text-sm font-bold tracking-[0.14em] text-zinc-950 shadow-[0_10px_30px_rgba(249,115,22,0.42)] transition-all duration-200 hover:scale-[1.02] hover:bg-[#FB923C] active:scale-[0.98] whitespace-nowrap uppercase"
                   >
                     <Camera className="h-4 w-4" aria-hidden="true" />
                     <span>START SHINOBI TRAINING</span>
                   </button>
-                  <p className="font-mono text-[10px] tracking-[0.12em] text-[#F5E6C8]/75">
+                  <p className="font-mono text-[10px] tracking-[0.14em] text-[#F5E6C8]/80 uppercase">
                     CAMERA REQUIRED • HAND SIGNS • JUTSU ACTIVATION
                   </p>
                 </div>
