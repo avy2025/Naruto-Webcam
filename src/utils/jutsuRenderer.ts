@@ -213,66 +213,68 @@ export function renderRasengan(
   ctx.save();
   ctx.globalCompositeOperation = 'screen';
 
-  // Outer ambient chakra aura
-  const outerGrad = ctx.createRadialGradient(cx, cy, radius * 0.15, cx, cy, radius * 2.2);
-  outerGrad.addColorStop(0, `rgba(224, 242, 254, ${0.85 * intensity})`);
-  outerGrad.addColorStop(0.28, `rgba(56, 189, 248, ${0.68 * intensity})`);
-  outerGrad.addColorStop(0.62, `rgba(14, 165, 233, ${0.28 * intensity})`);
+  // Outer ambient expansive chakra aura
+  const outerGrad = ctx.createRadialGradient(cx, cy, radius * 0.12, cx, cy, radius * 2.5);
+  outerGrad.addColorStop(0, `rgba(224, 242, 254, ${0.9 * intensity})`);
+  outerGrad.addColorStop(0.25, `rgba(56, 189, 248, ${0.75 * intensity})`);
+  outerGrad.addColorStop(0.58, `rgba(14, 165, 233, ${0.35 * intensity})`);
+  outerGrad.addColorStop(0.85, `rgba(2, 132, 199, ${0.15 * intensity})`);
   outerGrad.addColorStop(1, 'rgba(14, 165, 233, 0)');
 
   ctx.fillStyle = outerGrad;
   ctx.beginPath();
-  ctx.arc(cx, cy, radius * 2.2, 0, Math.PI * 2);
+  ctx.arc(cx, cy, radius * 2.5, 0, Math.PI * 2);
   ctx.fill();
 
-  // Rotating spiral chakra ribbons
-  const ribbonCount = 7;
+  // Multi-layered rotating spiral chakra ribbons
+  const ribbonCount = 9;
   for (let i = 0; i < ribbonCount; i++) {
-    const baseAngle = timeSec * (7.5 + (i % 3) * 2.1) + (i * Math.PI * 2) / ribbonCount;
+    const baseAngle = timeSec * (8.5 + (i % 3) * 2.4) + (i * Math.PI * 2) / ribbonCount;
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(baseAngle);
 
-    const ellipseTilt = 0.42 + (i % 3) * 0.18;
+    const ellipseTilt = 0.4 + (i % 3) * 0.2;
     ctx.scale(1, ellipseTilt);
 
     ctx.beginPath();
-    ctx.arc(0, 0, radius * (0.72 + (i % 2) * 0.18), 0, Math.PI * 1.45);
+    ctx.arc(0, 0, radius * (0.75 + (i % 3) * 0.16), 0, Math.PI * 1.55);
     ctx.strokeStyle =
       i % 2 === 0
-        ? `rgba(186, 230, 253, ${0.9 * intensity})`
-        : `rgba(56, 189, 248, ${0.85 * intensity})`;
-    ctx.lineWidth = 2.5 + (i % 2) * 1.5;
+        ? `rgba(186, 230, 253, ${0.92 * intensity})`
+        : `rgba(56, 189, 248, ${0.88 * intensity})`;
+    ctx.lineWidth = 3.5 + (i % 3) * 1.5;
     ctx.lineCap = 'round';
     ctx.stroke();
     ctx.restore();
   }
 
-  // Inner bright swirling shell
-  const coreGrad = ctx.createRadialGradient(cx, cy, 1, cx, cy, radius * 0.85);
-  coreGrad.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
-  coreGrad.addColorStop(0.45, 'rgba(125, 211, 252, 0.85)');
-  coreGrad.addColorStop(0.85, 'rgba(2, 132, 199, 0.35)');
+  // Inner bright swirling dense plasma core
+  const coreGrad = ctx.createRadialGradient(cx, cy, 1, cx, cy, radius * 0.92);
+  coreGrad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+  coreGrad.addColorStop(0.35, 'rgba(224, 242, 254, 0.95)');
+  coreGrad.addColorStop(0.65, 'rgba(56, 189, 248, 0.85)');
+  coreGrad.addColorStop(0.88, 'rgba(2, 132, 199, 0.45)');
   coreGrad.addColorStop(1, 'rgba(2, 132, 199, 0)');
 
   ctx.fillStyle = coreGrad;
   ctx.beginPath();
-  ctx.arc(cx, cy, radius * 0.85, 0, Math.PI * 2);
+  ctx.arc(cx, cy, radius * 0.92, 0, Math.PI * 2);
   ctx.fill();
 
-  // Spawn orbiting chakra sparks
-  if (state.particles.length < 45) {
+  // Dense orbiting wind chakra sparks
+  if (state.particles.length < 80) {
     const angle = Math.random() * Math.PI * 2;
-    const dist = radius * (0.6 + Math.random() * 0.6);
+    const dist = radius * (0.5 + Math.random() * 0.85);
     state.particles.push({
       x: cx + Math.cos(angle) * dist,
       y: cy + Math.sin(angle) * dist,
-      vx: -Math.sin(angle) * 2.8 + (Math.random() - 0.5) * 1.5,
-      vy: Math.cos(angle) * 2.8 + (Math.random() - 0.5) * 1.5,
+      vx: -Math.sin(angle) * 3.5 + (Math.random() - 0.5) * 2,
+      vy: Math.cos(angle) * 3.5 + (Math.random() - 0.5) * 2,
       life: 1,
       maxLife: 1,
-      size: 1.5 + Math.random() * 2.5,
-      color: Math.random() > 0.35 ? '#BAE6FD' : '#38BDF8',
+      size: 2.0 + Math.random() * 3.5,
+      color: Math.random() > 0.3 ? '#BAE6FD' : '#38BDF8',
     });
   }
 
@@ -316,57 +318,58 @@ export function renderChidori(
   ctx.globalCompositeOperation = 'screen';
 
   // Electric plasma core glow
-  const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, radius * 2.1);
-  glow.addColorStop(0, `rgba(255, 255, 255, ${0.95 * intensity})`);
-  glow.addColorStop(0.22, `rgba(147, 197, 253, ${0.78 * intensity})`);
-  glow.addColorStop(0.55, `rgba(59, 130, 246, ${0.35 * intensity})`);
+  const glow = ctx.createRadialGradient(cx, cy, 6, cx, cy, radius * 2.6);
+  glow.addColorStop(0, `rgba(255, 255, 255, ${1 * intensity})`);
+  glow.addColorStop(0.2, `rgba(191, 219, 254, ${0.88 * intensity})`);
+  glow.addColorStop(0.5, `rgba(59, 130, 246, ${0.45 * intensity})`);
+  glow.addColorStop(0.8, `rgba(37, 99, 235, ${0.18 * intensity})`);
   glow.addColorStop(1, 'rgba(37, 99, 235, 0)');
 
   ctx.fillStyle = glow;
   ctx.beginPath();
-  ctx.arc(cx, cy, radius * 2.1, 0, Math.PI * 2);
+  ctx.arc(cx, cy, radius * 2.6, 0, Math.PI * 2);
   ctx.fill();
 
-  // Jagged branching lightning bolts
-  const boltCount = Math.round(7 * intensity) + 4;
+  // Jagged branching high-voltage lightning bolts
+  const boltCount = Math.round(9 * intensity) + 6;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
   for (let i = 0; i < boltCount; i++) {
     const angle = Math.random() * Math.PI * 2;
-    const reach = radius * (1.2 + Math.random() * 1.45);
+    const reach = radius * (1.3 + Math.random() * 1.6);
     const ex = cx + Math.cos(angle) * reach;
     const ey = cy + Math.sin(angle) * reach;
 
-    // Outer blue arc
+    // Outer intense blue lightning arc
     drawLightningBolt(
       ctx,
       cx,
       cy,
       ex,
       ey,
-      radius * 0.62,
-      2.4,
-      `rgba(96, 165, 250, ${0.88 * intensity})`
+      radius * 0.75,
+      3.2,
+      `rgba(96, 165, 250, ${0.92 * intensity})`
     );
-    // Inner white hot arc
+    // Inner white hot lightning arc
     drawLightningBolt(
       ctx,
       cx,
       cy,
       ex,
       ey,
-      radius * 0.45,
-      1.1,
-      `rgba(240, 249, 255, ${0.95 * intensity})`
+      radius * 0.55,
+      1.6,
+      `rgba(240, 249, 255, ${0.98 * intensity})`
     );
   }
 
   // Crackling spark particles
-  if (state.particles.length < 55) {
-    for (let i = 0; i < 2; i++) {
+  if (state.particles.length < 90) {
+    for (let i = 0; i < 3; i++) {
       const a = Math.random() * Math.PI * 2;
-      const spd = 3 + Math.random() * 6;
+      const spd = 3.5 + Math.random() * 7;
       state.particles.push({
         x: cx,
         y: cy,
@@ -374,8 +377,8 @@ export function renderChidori(
         vy: Math.sin(a) * spd,
         life: 1,
         maxLife: 1,
-        size: 1.5 + Math.random() * 2,
-        color: Math.random() > 0.4 ? '#E0F2FE' : '#60A5FA',
+        size: 2.0 + Math.random() * 3,
+        color: Math.random() > 0.3 ? '#E0F2FE' : '#60A5FA',
       });
     }
   }
