@@ -8,6 +8,7 @@ import {
   Download,
   Eye,
   RefreshCw,
+  Sparkles,
   Square,
   Trash2,
   Volume2,
@@ -34,6 +35,7 @@ import {
   spawnShadowCloneSmoke,
   updateAndDrawParticles,
 } from '../utils/jutsuRenderer';
+import { CAMERA_FILTERS, applyCameraFilter } from '../utils/cameraFilters';
 import { soundEngine } from '../utils/soundEffects';
 
 interface ShinobiTrainingOverlayProps {
@@ -79,7 +81,7 @@ export function ShinobiTrainingOverlay({
   const demoBufferRef = useRef<HTMLCanvasElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const renderStateRef = useRef(createInitialRenderState());
-  const demoAnchorRef = useRef<NormalizedPoint>({ x: 0.64, y: 0.56 });
+  const demoAnchorRef = useRef<NormalizedPoint>({ x: 0.5, y: 0.56 });
   const isDraggingRef = useRef(false);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -95,6 +97,18 @@ export function ShinobiTrainingOverlay({
   const [recordSeconds, setRecordSeconds] = useState(0);
   const [flashActive, setFlashActive] = useState(false);
   const [showGalleryDrawer, setShowGalleryDrawer] = useState(false);
+
+  // Target Jutsu being trained for (Rasengan, Chidori, or Shadow Clone)
+  const [targetJutsuId, setTargetJutsuId] = useState<Exclude<JutsuType, 'none'>>('rasengan');
+
+  // Multi-frame stability counter to confirm full hand sign sequence before activation
+  const stableSignStreakRef = useRef<{ jutsu: JutsuType; count: number }>({
+    jutsu: 'none',
+    count: 0,
+  });
+
+  // Effect expiration timer ref (so Jutsu stays active for a natural duration, then resets)
+  const jutsuExpirationTimerRef = useRef<number | null>(null);
 
   const { status: currentTrackerStatus, detectFrame } = useHandTracker(
     cameraActive && settings.autoDetect,
@@ -115,7 +129,7 @@ export function ShinobiTrainingOverlay({
     };
   }, [visible]);
 
-  // Single webcam stream lifecycle — never spawns a second stream if one already exists
+  // Single webcam stream lifecycle — reuses existing stream, never spawns duplicates
   useEffect(() => {
     let cancelled = false;
 
@@ -132,26 +146,30 @@ export function ShinobiTrainingOverlay({
     if (!cameraActive) {
       stopExistingStream();
       setPermissionState((prev) => (prev === 'denied' ? 'denied' : 'idle'));
+      // Reset active Jutsu when camera closes
+      onSelectJutsu('none');
       return;
     }
 
-    // Reuse existing active stream without reinitializing
     if (streamRef.current && streamRef.current.active) {
       setPermissionState('granted');
-      setUseDemoPractice(false);
+      if (videoRef.current && !videoRef.current.srcObject) {
+        videoRef.current.srcObject = streamRef.current;
+        videoRef.current.play().catch(() => {});
+      }
       return;
     }
 
-    async function startCamera() {
+    async function initCamera() {
       if (!navigator.mediaDevices?.getUserMedia) {
+        setCameraError('Webcam API is unavailable in this environment.');
         setPermissionState('denied');
-        setCameraError('Webcam API is unavailable in this browser.');
         onCameraActiveChange(false);
         return;
       }
+
       setPermissionState('requesting');
       setCameraError(null);
-      setUseDemoPractice(false);
 
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -162,48 +180,59 @@ export function ShinobiTrainingOverlay({
           },
           audio: false,
         });
+
         if (cancelled) {
           stream.getTracks().forEach((t) => t.stop());
           return;
         }
+
         streamRef.current = stream;
         if (videoRef.current) {
           videoRef.current.srcObject = stream;
-          await videoRef.current.play();
+          videoRef.current.onloadedmetadata = () => {
+            videoRef.current?.play().catch(() => {});
+          };
         }
         setPermissionState('granted');
+        // Ensure when camera becomes ready, NO Jutsu is activated
+        onSelectJutsu('none');
       } catch (err) {
-        if (!cancelled) {
-          const message =
-            err instanceof Error
-              ? err.message
-              : 'Camera permission was denied or no webcam was found.';
-          setPermissionState('denied');
-          setCameraError(message);
-          onCameraActiveChange(false);
-        }
+        if (cancelled) return;
+        console.error('Camera acquisition failed:', err);
+        setPermissionState('denied');
+        setCameraError(
+          err instanceof Error
+            ? err.message
+            : 'Camera permission denied or camera device in use.'
+        );
+        onCameraActiveChange(false);
       }
     }
 
-    startCamera();
+    initCamera();
 
     return () => {
       cancelled = true;
     };
-  }, [cameraActive, onCameraActiveChange]);
+  }, [cameraActive, onCameraActiveChange, onSelectJutsu]);
 
-  // Cleanup camera stream only on full unmount
+  // Clean up media streams and timers on unmount
   useEffect(() => {
     return () => {
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
       }
-      soundEngine.stopLoop();
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        mediaRecorderRef.current.stop();
+      }
+      if (jutsuExpirationTimerRef.current) {
+        window.clearTimeout(jutsuExpirationTimerRef.current);
+      }
     };
   }, []);
 
-  // Recording duration timer
+  // Recording timer
   useEffect(() => {
     if (!isRecording) {
       setRecordSeconds(0);
@@ -215,7 +244,7 @@ export function ShinobiTrainingOverlay({
     return () => window.clearInterval(interval);
   }, [isRecording]);
 
-  // Sync audio only while training is visible
+  // Sync audio with active Jutsu
   useEffect(() => {
     soundEngine.setActiveJutsu(
       visible ? activeJutsu : 'none',
@@ -232,6 +261,7 @@ export function ShinobiTrainingOverlay({
     detectFrame,
     onSelectJutsu,
     onDetectionUpdate,
+    targetJutsuId,
   });
   latestPropsRef.current = {
     visible,
@@ -242,9 +272,10 @@ export function ShinobiTrainingOverlay({
     detectFrame,
     onSelectJutsu,
     onDetectionUpdate,
+    targetJutsuId,
   };
 
-  // Composite Canvas loop (pauses cleanly when returned to village view to save CPU/GPU)
+  // Composite Canvas loop
   useEffect(() => {
     if (!visible) return;
     const canvas = canvasRef.current;
@@ -290,15 +321,41 @@ export function ShinobiTrainingOverlay({
       if (hasLiveVideo && curSettings.autoDetect) {
         detection = runDetect(video!, now);
         if (detection) {
-          if (now - lastDetectionPush > 100) {
+          if (now - lastDetectionPush > 90) {
             lastDetectionPush = now;
             notifyDetection(detection);
           }
-          if (
-            detection.detectedJutsu !== 'none' &&
-            detection.detectedJutsu !== currentJutsu
-          ) {
-            notifyJutsu(detection.detectedJutsu);
+
+          // Strict lifecycle: Only activate Jutsu when the user actually performs the required hand-sign sequence
+          const detected = detection.detectedJutsu;
+          const confidence = detection.confidence;
+
+          if (detected !== 'none' && confidence >= 0.85) {
+            if (stableSignStreakRef.current.jutsu === detected) {
+              stableSignStreakRef.current.count += 1;
+            } else {
+              stableSignStreakRef.current = { jutsu: detected, count: 1 };
+            }
+
+            // Requires 4 consecutive stable detection frames (preventing spurious triggers)
+            if (stableSignStreakRef.current.count >= 4) {
+              if (currentJutsu !== detected) {
+                notifyJutsu(detected);
+
+                // Auto-sync target to what was just summoned
+                setTargetJutsuId(detected);
+
+                // Auto reset Jutsu after 7.5 seconds of channel duration
+                if (jutsuExpirationTimerRef.current) {
+                  window.clearTimeout(jutsuExpirationTimerRef.current);
+                }
+                jutsuExpirationTimerRef.current = window.setTimeout(() => {
+                  notifyJutsu('none');
+                }, 7500);
+              }
+            }
+          } else {
+            stableSignStreakRef.current = { jutsu: 'none', count: 0 };
           }
         }
       }
@@ -354,6 +411,7 @@ export function ShinobiTrainingOverlay({
         );
       }
 
+      // Draw mirrored / normal main camera layer
       ctx.save();
       if (hasLiveVideo && curSettings.mirrorFeed) {
         ctx.translate(CANVAS_W, 0);
@@ -381,6 +439,18 @@ export function ShinobiTrainingOverlay({
         ctx.restore();
       }
 
+      // Apply selected camera aesthetic filter (changes ONLY camera visual styling, NEVER activates Jutsu)
+      if (curSettings.filter && curSettings.filter !== 'normal') {
+        applyCameraFilter(
+          ctx,
+          curSettings.filter,
+          CANVAS_W,
+          CANVAS_H,
+          timeSec
+        );
+      }
+
+      // Landmarks overlay
       if (curSettings.showLandmarks && detection?.hands?.length) {
         drawHandLandmarks(
           ctx,
@@ -394,22 +464,24 @@ export function ShinobiTrainingOverlay({
       const ax = rState.smoothAnchor.x * CANVAS_W;
       const ay = rState.smoothAnchor.y * CANVAS_H;
 
+      // Sizing upgraded: Rasengan radius increased from 56 to 110 (proportionate, prominent chakra sphere)
       if (currentJutsu === 'rasengan') {
         renderRasengan(
           ctx,
           ax,
           ay,
-          56 * curSettings.intensity,
+          110 * curSettings.intensity,
           curSettings.intensity,
           timeSec,
           rState
         );
       } else if (currentJutsu === 'chidori') {
+        // Chidori radius increased from 62 to 120 (large electric plasma bolts anchored to hand)
         renderChidori(
           ctx,
           ax,
           ay,
-          62 * curSettings.intensity,
+          120 * curSettings.intensity,
           curSettings.intensity,
           rState
         );
@@ -513,7 +585,7 @@ export function ShinobiTrainingOverlay({
       });
     };
 
-    recorder.start(200);
+    recorder.start(250);
     mediaRecorderRef.current = recorder;
     setIsRecording(true);
   }, [activeJutsu, isRecording, onCaptureMedia]);
@@ -526,438 +598,460 @@ export function ShinobiTrainingOverlay({
     return `${mins}:${secs}`;
   };
 
-  // Real sequence progress derived strictly from actual detection state
   const targetCatalog =
-    JUTSU_CATALOG.find((j) => j.id === activeJutsu) ?? JUTSU_CATALOG[0];
+    JUTSU_CATALOG.find((j) => j.id === targetJutsuId) ?? JUTSU_CATALOG[0];
+
   const handDetected = detectionInfo.hands.length > 0;
-  const sealMatched =
-    cameraActive &&
-    detectionInfo.detectedJutsu !== 'none' &&
-    (activeJutsu === 'none' || detectionInfo.detectedJutsu === activeJutsu);
+  const isJutsuActive = activeJutsu !== 'none';
 
   const trainingFeedback = !cameraActive && !useDemoPractice
     ? permissionState === 'requesting'
       ? 'Waiting for browser webcam permission...'
       : permissionState === 'denied'
       ? 'Camera permission is needed for live hand-sign detection.'
-      : 'Enable your camera to begin live hand-sign recognition.'
-    : !cameraActive && useDemoPractice
-    ? 'Demo Practice Active — Drag on the canvas to test Jutsu effects.'
+      : 'Enable your camera to begin live shinobi training.'
     : trackerStatus === 'loading'
     ? 'Loading MediaPipe HandLandmarker model...'
     : !handDetected
-    ? `Show your hand to the camera. Target: ${targetCatalog.steps[1].title}.`
-    : sealMatched
-    ? `${targetCatalog.name} activated via ${detectionInfo.signLabel}!`
-    : `Hand detected (${detectionInfo.signLabel}). Adjust pose for ${targetCatalog.name}.`;
+    ? 'SHOW YOUR FIRST HAND SIGN — Position your hand clearly in frame'
+    : isJutsuActive
+    ? `✨ ${activeJutsu.toUpperCase()} ACTIVATED!`
+    : detectionInfo.detectedJutsu !== 'none'
+    ? `Recognised: ${detectionInfo.signLabel}. Hold pose to activate ${detectionInfo.detectedJutsu.toUpperCase()}!`
+    : `Hand detected. Form the seal for ${targetCatalog.name} (${targetCatalog.steps[1].title})`;
 
   return (
     <div
       aria-hidden={!visible}
       onWheel={(e) => e.stopPropagation()}
       onTouchMove={(e) => e.stopPropagation()}
-      className={`fixed inset-0 z-40 flex flex-col justify-end overflow-y-auto px-3 py-3 transition-all duration-300 sm:px-6 sm:py-5 ${
+      className={`fixed inset-0 z-40 flex flex-col justify-between overflow-y-auto p-2.5 transition-all duration-300 sm:p-5 md:p-6 ${
         visible
           ? 'pointer-events-auto opacity-100'
           : 'pointer-events-none opacity-0'
       }`}
       style={{
         background:
-          'linear-gradient(to top, rgba(9, 9, 11, 0.78) 0%, rgba(9, 9, 11, 0.36) 52%, rgba(9, 9, 11, 0.16) 100%)',
+          'linear-gradient(to top, rgba(9, 9, 11, 0.88) 0%, rgba(9, 9, 11, 0.45) 55%, rgba(9, 9, 11, 0.22) 100%)',
       }}
     >
-      {/* Keep top area clear so Hokage Monument & friends' faces remain visible on Frame 3! */}
-      <div className="mx-auto mt-auto w-full max-w-6xl">
-        {/* Top bar of Training Station */}
-        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-2.5 rounded-xl border border-[#F5E6C8]/20 bg-[#12100E]/90 px-3.5 py-2 backdrop-blur-md">
-            <KonohaLeafSymbol className="h-4 w-4 text-[#F97316]" />
-            <span className="font-display text-sm font-bold tracking-wider text-[#F5E6C8]">
-              SHINOBI TRAINING STATION
-            </span>
-            <span className="hidden text-xs text-zinc-400 sm:inline">
-              · Konoha Main Street
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {gallery.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowGalleryDrawer((prev) => !prev)}
-                className="rounded-lg border border-[#F5E6C8]/20 bg-[#12100E]/90 px-3 py-2 text-xs font-semibold text-[#F5E6C8] backdrop-blur-md transition hover:border-[#F97316]"
-              >
-                {showGalleryDrawer
-                  ? 'Hide Captures'
-                  : `Captures (${gallery.length})`}
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={onReturnToVillage}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#F5E6C8]/25 bg-[#12100E]/90 px-3.5 py-2 text-xs font-semibold text-[#F5E6C8] backdrop-blur-md transition hover:border-[#F97316] hover:bg-[#F97316] hover:text-zinc-950"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>RETURN</span>
-            </button>
-          </div>
+      {/* 1. TOP BAR — Compact title, camera status & return action */}
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-2.5 rounded-full border border-[#F5E6C8]/20 bg-black/75 px-4 py-2 backdrop-blur-md shadow-xl">
+          <KonohaLeafSymbol className="h-4 w-4 text-[#F97316]" />
+          <span className="font-display text-xs font-bold tracking-[0.2em] text-[#F5E6C8] uppercase">
+            SHINOBI TRAINING STUDIO
+          </span>
+          <span className="hidden text-xs text-zinc-400 font-sans sm:inline">
+            · {cameraActive ? 'Webcam Live' : 'Camera Standby'}
+          </span>
         </div>
 
-        {/* Main Training Station Panel (Leaves upper village & faces visible!) */}
-        <div className="scroll-parchment-panel overflow-hidden rounded-2xl border border-[#F5E6C8]/20 backdrop-blur-md">
-          <div className="grid grid-cols-1 gap-0 lg:grid-cols-12">
-            {/* Left: Webcam Preview & Effect Viewport */}
-            <div className="relative border-b border-[#F5E6C8]/10 bg-black lg:col-span-7 lg:border-b-0 lg:border-r">
-              <video
-                ref={videoRef}
-                playsInline
-                muted
-                className="hidden"
-                aria-hidden="true"
-              />
+        {/* Live feedback pill */}
+        <div className="hidden md:inline-flex items-center gap-2 rounded-full border border-[#F97316]/30 bg-black/65 px-4 py-1.5 text-xs font-medium text-zinc-200 backdrop-blur-md">
+          <span
+            className={`h-2 w-2 rounded-full ${
+              isJutsuActive
+                ? 'bg-[#38BDF8] animate-ping'
+                : cameraActive
+                ? 'bg-[#84CC16] animate-pulse'
+                : 'bg-zinc-500'
+            }`}
+          />
+          <span className="font-sans truncate max-w-md">{trainingFeedback}</span>
+        </div>
 
-              <canvas
-                ref={canvasRef}
-                width={CANVAS_W}
-                height={CANVAS_H}
-                onPointerDown={(e) => {
-                  isDraggingRef.current = true;
-                  updateDemoAnchorFromPointer(e);
-                }}
-                onPointerMove={(e) => {
-                  if (isDraggingRef.current) updateDemoAnchorFromPointer(e);
-                }}
-                onPointerUp={() => {
-                  isDraggingRef.current = false;
-                }}
-                onPointerLeave={() => {
-                  isDraggingRef.current = false;
-                }}
-                className={`aspect-video w-full bg-[#0D0C0B] object-cover ${
-                  !cameraActive && useDemoPractice ? 'cursor-crosshair' : ''
-                }`}
-              />
+        <div className="flex items-center gap-2">
+          {gallery.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowGalleryDrawer((prev) => !prev)}
+              className="rounded-full border border-[#F5E6C8]/20 bg-black/75 px-3.5 py-1.5 font-title text-xs font-bold tracking-wider text-[#F5E6C8] backdrop-blur-md transition hover:border-[#F97316] uppercase"
+            >
+              {showGalleryDrawer
+                ? 'Hide Captures'
+                : `Captures (${gallery.length})`}
+            </button>
+          )}
 
-              {/* Pre-Permission / Denied Camera Overlay */}
-              {!cameraActive && !useDemoPractice && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#0D0C0B]/92 px-6 text-center">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[#F97316]/40 bg-[#F97316]/15 text-[#F97316]">
-                    <Camera className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <h3 className="mt-3 font-display text-xl font-bold tracking-wide text-[#F5E6C8]">
-                    {permissionState === 'requesting'
-                      ? 'REQUESTING WEBCAM ACCESS...'
-                      : permissionState === 'denied'
-                      ? 'CAMERA PERMISSION REQUIRED'
-                      : 'ACTIVATE SHINOBI CAMERA'}
-                  </h3>
-                  <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-zinc-300">
-                    {permissionState === 'denied'
-                      ? cameraError ||
-                        'Camera access was blocked. Allow camera permissions in your browser and try again.'
-                      : 'Grant webcam access so MediaPipe can track your hand signs in real time and channel Jutsu.'}
-                  </p>
-                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => onCameraActiveChange(true)}
-                      disabled={permissionState === 'requesting'}
-                      className="inline-flex items-center gap-2 rounded-lg bg-[#F97316] px-4 py-2 text-xs font-bold tracking-wider text-zinc-950 uppercase transition hover:bg-[#FB923C] disabled:opacity-60"
-                    >
-                      <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>
-                        {permissionState === 'denied'
-                          ? 'Try Again'
-                          : 'Enable Camera'}
-                      </span>
-                    </button>
+          <button
+            type="button"
+            onClick={onReturnToVillage}
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#F5E6C8]/25 bg-black/75 px-4 py-1.5 font-title text-xs font-bold tracking-wider text-[#F5E6C8] backdrop-blur-md transition hover:border-[#F97316] hover:bg-[#F97316] hover:text-zinc-950 uppercase shadow-lg"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>RETURN</span>
+          </button>
+        </div>
+      </div>
 
-                    <button
-                      type="button"
-                      onClick={() => setUseDemoPractice(true)}
-                      className="rounded-lg border border-[#F5E6C8]/25 px-3.5 py-2 text-xs font-medium text-[#F5E6C8] transition hover:bg-white/5"
-                    >
-                      Practice Without Camera
-                    </button>
-                  </div>
-                </div>
-              )}
+      {/* 2. CENTREPIECE — MASSIVE SNAPCHAT-STYLE CAMERA FRAME WITH INTEGRATED CAROUSEL */}
+      <div className="mx-auto my-auto flex w-full max-w-5xl flex-col items-center justify-center py-2">
+        <div className="relative aspect-video w-full overflow-hidden rounded-3xl border-2 border-[#F5E6C8]/25 bg-black shadow-[0_20px_70px_rgba(0,0,0,0.85)] ring-1 ring-white/10">
+          <video
+            ref={videoRef}
+            playsInline
+            muted
+            className="hidden"
+            aria-hidden="true"
+          />
 
-              {/* Shutter Flash */}
-              {flashActive && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-white/80"
-                />
-              )}
+          {/* Master 1280x720 Canvas */}
+          <canvas
+            ref={canvasRef}
+            width={CANVAS_W}
+            height={CANVAS_H}
+            onPointerDown={(e) => {
+              isDraggingRef.current = true;
+              updateDemoAnchorFromPointer(e);
+            }}
+            onPointerMove={(e) => {
+              if (isDraggingRef.current) updateDemoAnchorFromPointer(e);
+            }}
+            onPointerUp={() => {
+              isDraggingRef.current = false;
+            }}
+            onPointerLeave={() => {
+              isDraggingRef.current = false;
+            }}
+            className="h-full w-full object-cover"
+          />
 
-              {/* Recording Indicator */}
-              {isRecording && (
-                <div className="pointer-events-none absolute right-3 top-3 flex items-center gap-2 rounded-md bg-black/75 px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-red-400">
-                  <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" />
-                  <span>REC {formatDuration(recordSeconds)}</span>
-                </div>
-              )}
-
-              {/* Viewport Action Bar */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F5E6C8]/10 bg-[#141210] px-3.5 py-2.5">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleCapturePhoto}
-                    disabled={!cameraActive && !useDemoPractice}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#F97316] px-3 py-1.5 text-xs font-bold text-zinc-950 transition hover:bg-[#FB923C] disabled:opacity-40"
-                  >
-                    <Camera className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Snap</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleToggleRecording}
-                    disabled={!cameraActive && !useDemoPractice}
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition disabled:opacity-40 ${
-                      isRecording
-                        ? 'border-red-500/60 bg-red-500/20 text-red-200'
-                        : 'border-[#F5E6C8]/20 bg-zinc-900 text-[#F5E6C8] hover:border-[#F5E6C8]/40'
-                    }`}
-                  >
-                    {isRecording ? (
-                      <>
-                        <Square className="h-3 w-3 fill-current" aria-hidden="true" />
-                        <span>Stop</span>
-                      </>
-                    ) : (
-                      <>
-                        <Circle className="h-3 w-3 fill-red-400 text-red-400" aria-hidden="true" />
-                        <span>Record</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onUpdateSettings({ showLandmarks: !settings.showLandmarks })
-                    }
-                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
-                      settings.showLandmarks
-                        ? 'border-[#F97316]/60 bg-[#F97316]/15 text-[#FDBA74]'
-                        : 'border-zinc-800 bg-zinc-900 text-zinc-400'
-                    }`}
-                  >
-                    <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Landmarks</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onUpdateSettings({ soundEnabled: !settings.soundEnabled })
-                    }
-                    aria-label={settings.soundEnabled ? 'Mute sound' : 'Enable sound'}
-                    className="rounded-lg border border-zinc-800 bg-zinc-900 p-1.5 text-zinc-300 transition hover:text-white"
-                  >
-                    {settings.soundEnabled ? (
-                      <Volume2 className="h-3.5 w-3.5 text-[#F97316]" />
-                    ) : (
-                      <VolumeX className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-
-                  {cameraActive ? (
-                    <button
-                      type="button"
-                      onClick={() => onCameraActiveChange(false)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800"
-                    >
-                      <CameraOff className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Stop Cam</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => onCameraActiveChange(true)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-[#F97316]/50 bg-[#F97316]/15 px-2.5 py-1.5 text-xs font-medium text-[#FDBA74] transition hover:bg-[#F97316]/25"
-                    >
-                      <Camera className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Use Cam</span>
-                    </button>
-                  )}
-                </div>
-              </div>
+          {/* Active Jutsu Banner Overlay */}
+          {isJutsuActive && (
+            <div className="pointer-events-none absolute left-4 top-4 z-20 flex items-center gap-2 rounded-full border border-sky-400/50 bg-black/80 px-4 py-1.5 backdrop-blur-md shadow-2xl">
+              <Sparkles className="h-4 w-4 text-sky-400 animate-spin" />
+              <span className="font-display text-sm font-bold tracking-wider text-sky-300 uppercase">
+                {activeJutsu.replace('-', ' ')} ACTIVE
+              </span>
             </div>
+          )}
 
-            {/* Right: Shinobi Training Telemetry, Sequence Progress & Jutsu Controls */}
-            <div className="flex flex-col justify-between gap-3.5 p-4 lg:col-span-5 sm:p-5">
-              {/* 1. Current Hand-Sign Recognition Indicator */}
-              <div className="rounded-xl border border-[#F5E6C8]/12 bg-black/35 p-3">
-                <div className="flex items-center justify-between text-[11px] font-semibold tracking-wider text-[#F5E6C8]/65 uppercase">
-                  <span>Recognised Hand Sign</span>
-                  <span className="font-mono text-[#F97316] tabular-nums">
-                    {cameraActive && detectionInfo.confidence > 0
-                      ? `${Math.round(detectionInfo.confidence * 100)}%`
-                      : trackerStatus === 'loading'
-                      ? 'Loading...'
-                      : cameraActive
-                      ? 'Tracking'
-                      : 'Standby'}
-                  </span>
-                </div>
-                <p className="mt-1 text-sm font-semibold text-white">
-                  {cameraActive
-                    ? detectionInfo.signLabel
-                    : useDemoPractice
-                    ? 'Manual Effect Mode'
-                    : 'Awaiting Webcam'}
-                </p>
-                <p className="mt-0.5 text-xs text-zinc-400">{trainingFeedback}</p>
-              </div>
-
-              {/* 2. Hand-Sign Sequence Progress Indicator */}
-              <div>
-                <div className="flex items-center justify-between text-[11px] font-semibold tracking-wider text-[#F5E6C8]/70 uppercase">
-                  <span>Hand-Sign Sequence Progress</span>
-                  <span className="text-zinc-400">{targetCatalog.name}</span>
-                </div>
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  <div
-                    className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-xs ${
-                      handDetected
-                        ? 'border-[#65A30D]/60 bg-[#65A30D]/15 text-[#D9F99D]'
-                        : 'border-zinc-800 bg-zinc-900/70 text-zinc-400'
-                    }`}
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">1. Hand in Frame</span>
-                  </div>
-                  <div
-                    className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-xs ${
-                      sealMatched
-                        ? 'border-[#F97316]/70 bg-[#F97316]/20 text-[#FDBA74]'
-                        : 'border-zinc-800 bg-zinc-900/70 text-zinc-400'
-                    }`}
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">2. {targetCatalog.steps[1].title}</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* 3. Selected Jutsu & Manual Technique Controls */}
-              <div>
-                <div className="flex items-center justify-between text-[11px] font-semibold tracking-wider text-[#F5E6C8]/70 uppercase">
-                  <span>Selected Jutsu</span>
-                  <span className="font-mono text-zinc-400">Keys 0–3</span>
-                </div>
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  {[
-                    { id: 'rasengan' as JutsuType, label: 'Rasengan', keyHint: '1' },
-                    { id: 'chidori' as JutsuType, label: 'Chidori', keyHint: '2' },
-                    { id: 'shadow-clone' as JutsuType, label: 'Shadow Clone', keyHint: '3' },
-                    { id: 'none' as JutsuType, label: 'Clear Effect', keyHint: '0' },
-                  ].map((item) => {
-                    const active = activeJutsu === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => onSelectJutsu(item.id)}
-                        className={`flex items-center justify-between rounded-lg border px-3 py-2 text-xs font-semibold transition ${
-                          active
-                            ? 'border-[#F97316] bg-[#F97316] text-zinc-950'
-                            : 'border-[#F5E6C8]/15 bg-[#1B1815] text-[#F5E6C8]/85 hover:border-[#F5E6C8]/40'
-                        }`}
-                      >
-                        <span className="truncate">{item.label}</span>
-                        <span className="font-mono text-[10px] opacity-70">
-                          {item.keyHint}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* 4. Chakra Intensity */}
-              <div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-[#F5E6C8]/85">
-                    Chakra Intensity
-                  </span>
-                  <span className="font-mono tabular-nums text-zinc-400">
-                    {Math.round(settings.intensity * 100)}%
-                  </span>
-                </div>
-                <input
-                  type="range"
-                  min={0.6}
-                  max={1.5}
-                  step={0.05}
-                  value={settings.intensity}
-                  onChange={(e) =>
-                    onUpdateSettings({ intensity: parseFloat(e.target.value) })
-                  }
-                  className="studio-slider mt-1.5 w-full"
-                />
-              </div>
+          {/* Recording Indicator */}
+          {isRecording && (
+            <div className="pointer-events-none absolute right-4 top-4 z-20 flex items-center gap-2 rounded-full bg-red-600/90 px-3 py-1 font-mono text-xs font-bold tabular-nums text-white shadow-lg animate-pulse">
+              <span className="h-2 w-2 rounded-full bg-white" />
+              <span>REC {formatDuration(recordSeconds)}</span>
             </div>
-          </div>
+          )}
 
-          {/* Collapsible Captures Strip */}
-          {showGalleryDrawer && gallery.length > 0 && (
-            <div className="border-t border-[#F5E6C8]/15 bg-[#110F0E] px-4 py-3">
-              <div className="flex items-center gap-3 overflow-x-auto pb-1">
-                {gallery.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex w-44 shrink-0 flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950"
-                  >
-                    {item.kind === 'photo' ? (
-                      <img
-                        src={item.url}
-                        alt={item.jutsu}
-                        className="aspect-video w-full object-cover"
-                      />
-                    ) : (
-                      <video
-                        src={item.url}
-                        controls
-                        className="aspect-video w-full object-cover"
-                      />
-                    )}
-                    <div className="flex items-center justify-between px-2.5 py-1.5 text-[11px] text-zinc-300">
-                      <span className="truncate capitalize">{item.jutsu}</span>
-                      <div className="flex items-center gap-1">
-                        <a
-                          href={item.url}
-                          download={`naruto-webcam-${item.jutsu}.${
-                            item.kind === 'photo' ? 'png' : 'webm'
-                          }`}
-                          aria-label="Download capture"
-                          className="p-1 text-zinc-400 hover:text-white"
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                        </a>
-                        <button
-                          type="button"
-                          onClick={() => onDeleteMedia(item.id)}
-                          aria-label="Delete capture"
-                          className="p-1 text-zinc-400 hover:text-red-400"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+          {/* Shutter Flash */}
+          {flashActive && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 z-30 bg-white/85"
+            />
+          )}
+
+          {/* Pre-Permission / Camera Standby Card */}
+          {!cameraActive && !useDemoPractice && (
+            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#0D0C0B]/90 px-6 text-center backdrop-blur-sm">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full border border-[#F97316]/50 bg-[#F97316]/20 text-[#F97316] shadow-xl">
+                <Camera className="h-7 w-7" aria-hidden="true" />
+              </div>
+              <h3 className="mt-4 font-display text-2xl font-extrabold tracking-wide text-[#F5E6C8] uppercase">
+                {permissionState === 'requesting'
+                  ? 'INITIALISING WEBCAM...'
+                  : permissionState === 'denied'
+                  ? 'CAMERA PERMISSION REQUIRED'
+                  : 'ACTIVATE SHINOBI WEBCAM'}
+              </h3>
+              <p className="mt-2 max-w-md text-sm leading-relaxed text-zinc-300 font-sans">
+                {permissionState === 'denied'
+                  ? cameraError ||
+                    'Camera access was blocked. Please grant webcam permissions in your browser to practice Jutsu.'
+                  : 'Step in front of the lens. MediaPipe tracks your hand signs live, allowing you to channel Rasengan, Chidori, and Shadow Clones.'}
+              </p>
+
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => onCameraActiveChange(true)}
+                  disabled={permissionState === 'requesting'}
+                  className="inline-flex items-center gap-2.5 rounded-full bg-[#F97316] px-6 py-3 font-title text-sm font-bold tracking-wider text-zinc-950 uppercase shadow-xl transition hover:bg-[#FB923C] disabled:opacity-50"
+                >
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  <span>
+                    {permissionState === 'denied' ? 'Try Again' : 'Enable Camera'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setUseDemoPractice(true)}
+                  className="rounded-full border border-[#F5E6C8]/30 px-5 py-2.5 font-title text-xs font-semibold text-[#F5E6C8] transition hover:bg-white/10 uppercase"
+                >
+                  Demo Without Camera
+                </button>
               </div>
             </div>
           )}
+
+          {/* Quick Floating Camera Controls (Top Right) */}
+          {cameraActive && (
+            <div className="absolute right-4 top-4 z-20 flex items-center gap-2 rounded-full border border-white/10 bg-black/60 p-1 backdrop-blur-md">
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdateSettings({ showLandmarks: !settings.showLandmarks })
+                }
+                title={settings.showLandmarks ? 'Hide Landmarks' : 'Show Landmarks'}
+                className={`rounded-full p-2 text-xs transition ${
+                  settings.showLandmarks
+                    ? 'bg-[#F97316] text-zinc-950'
+                    : 'text-zinc-400 hover:text-white'
+                }`}
+              >
+                <Eye className="h-4 w-4" aria-hidden="true" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  onUpdateSettings({ soundEnabled: !settings.soundEnabled })
+                }
+                title={settings.soundEnabled ? 'Mute Audio' : 'Unmute Audio'}
+                className="rounded-full p-2 text-zinc-300 hover:text-white transition"
+              >
+                {settings.soundEnabled ? (
+                  <Volume2 className="h-4 w-4 text-[#F97316]" />
+                ) : (
+                  <VolumeX className="h-4 w-4" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onCameraActiveChange(false)}
+                title="Stop Camera"
+                className="rounded-full p-2 text-zinc-300 hover:text-red-400 transition"
+              >
+                <CameraOff className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
+          {/* SNAPCHAT-STYLE HORIZONTAL FILTER CAROUSEL (BOTTOM-CENTRE OF CAMERA) */}
+          <div className="absolute inset-x-0 bottom-3 z-20 flex flex-col items-center justify-end pointer-events-none">
+            <div className="pointer-events-auto flex items-center gap-3 overflow-x-auto rounded-full border border-white/20 bg-black/75 px-4 py-2 backdrop-blur-lg shadow-2xl max-w-[94%] scrollbar-none">
+              {/* Shutter capture button on left of carousel */}
+              <button
+                type="button"
+                onClick={handleCapturePhoto}
+                disabled={!cameraActive && !useDemoPractice}
+                aria-label="Take Photo Snapshot"
+                className="group relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-white bg-white/20 transition hover:scale-105 active:scale-95 disabled:opacity-40"
+              >
+                <span className="h-8 w-8 rounded-full bg-white transition group-hover:bg-[#F97316]" />
+              </button>
+
+              <div className="h-6 w-px bg-white/20 shrink-0" aria-hidden="true" />
+
+              {/* Snapchat circular filter bubbles */}
+              <div className="flex items-center gap-3">
+                {CAMERA_FILTERS.map((f) => {
+                  const isSelected = settings.filter === f.id;
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => onUpdateSettings({ filter: f.id })}
+                      className={`group relative flex flex-col items-center shrink-0 transition-transform ${
+                        isSelected ? 'scale-110' : 'hover:scale-105 opacity-80 hover:opacity-100'
+                      }`}
+                    >
+                      <div
+                        className={`flex h-11 w-11 items-center justify-center rounded-full border-2 font-display text-[11px] font-bold transition-all shadow-md ${
+                          isSelected
+                            ? 'border-[#F97316] ring-2 ring-[#F97316]/50 bg-black text-white'
+                            : 'border-white/30 bg-zinc-900/90 text-zinc-300 group-hover:border-white/70'
+                        }`}
+                        style={{
+                          borderColor: isSelected ? f.color : undefined,
+                        }}
+                      >
+                        <span>{f.badge}</span>
+                      </div>
+                      <span
+                        className={`mt-1 font-title text-[10px] font-semibold tracking-wider uppercase whitespace-nowrap ${
+                          isSelected ? 'text-[#F5E6C8]' : 'text-zinc-400'
+                        }`}
+                      >
+                        {f.name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="h-6 w-px bg-white/20 shrink-0" aria-hidden="true" />
+
+              {/* Video record toggle button on right of carousel */}
+              <button
+                type="button"
+                onClick={handleToggleRecording}
+                disabled={!cameraActive && !useDemoPractice}
+                aria-label={isRecording ? 'Stop Recording' : 'Record Video Clip'}
+                className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 transition hover:scale-105 active:scale-95 disabled:opacity-40 ${
+                  isRecording
+                    ? 'border-red-500 bg-red-600/30'
+                    : 'border-white bg-white/20'
+                }`}
+              >
+                {isRecording ? (
+                  <Square className="h-4 w-4 fill-red-500 text-red-500" />
+                ) : (
+                  <Circle className="h-4 w-4 fill-red-500 text-red-500" />
+                )}
+              </button>
+            </div>
+          </div>
         </div>
+      </div>
+
+      {/* 3. BELOW CAMERA — CLEAN TELEMETRY & HAND-SIGN SEQUENCE PROGRESS */}
+      <div className="mx-auto w-full max-w-5xl">
+        <div className="rounded-2xl border border-[#F5E6C8]/15 bg-[#12100E]/85 p-3.5 backdrop-blur-md shadow-xl sm:p-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-center">
+            {/* Step 1: Hand in Frame */}
+            <div
+              className={`flex items-center gap-3 rounded-xl border p-3 transition ${
+                handDetected
+                  ? 'border-[#84CC16]/60 bg-[#84CC16]/12 text-[#D9F99D]'
+                  : 'border-zinc-800 bg-black/40 text-zinc-400'
+              }`}
+            >
+              <CheckCircle2
+                className={`h-5 w-5 shrink-0 ${
+                  handDetected ? 'text-[#84CC16]' : 'text-zinc-600'
+                }`}
+              />
+              <div className="min-w-0">
+                <p className="font-title text-[11px] font-bold tracking-wider uppercase">
+                  Step 1: Hand Centered
+                </p>
+                <p className="text-xs truncate font-sans">
+                  {handDetected
+                    ? `${detectionInfo.hands.length} Hand(s) Detected`
+                    : 'Position hand in camera frame'}
+                </p>
+              </div>
+            </div>
+
+            {/* Step 2: Sign Recognition */}
+            <div
+              className={`flex items-center gap-3 rounded-xl border p-3 transition ${
+                detectionInfo.detectedJutsu !== 'none'
+                  ? 'border-[#F97316]/60 bg-[#F97316]/15 text-[#FDBA74]'
+                  : 'border-zinc-800 bg-black/40 text-zinc-400'
+              }`}
+            >
+              <CheckCircle2
+                className={`h-5 w-5 shrink-0 ${
+                  detectionInfo.detectedJutsu !== 'none'
+                    ? 'text-[#F97316]'
+                    : 'text-zinc-600'
+                }`}
+              />
+              <div className="min-w-0">
+                <p className="font-title text-[11px] font-bold tracking-wider uppercase">
+                  Step 2: Form Hand Sign
+                </p>
+                <p className="text-xs truncate font-sans font-medium text-white">
+                  {detectionInfo.signLabel}
+                </p>
+              </div>
+            </div>
+
+            {/* Step 3: Jutsu Activation */}
+            <div
+              className={`flex items-center gap-3 rounded-xl border p-3 transition ${
+                isJutsuActive
+                  ? 'border-[#38BDF8]/70 bg-[#38BDF8]/15 text-sky-200'
+                  : 'border-zinc-800 bg-black/40 text-zinc-400'
+              }`}
+            >
+              <Sparkles
+                className={`h-5 w-5 shrink-0 ${
+                  isJutsuActive ? 'text-sky-400 animate-spin' : 'text-zinc-600'
+                }`}
+              />
+              <div className="min-w-0">
+                <p className="font-title text-[11px] font-bold tracking-wider uppercase">
+                  Step 3: Jutsu Channeling
+                </p>
+                <p className="text-xs truncate font-sans font-semibold text-white">
+                  {isJutsuActive
+                    ? `${activeJutsu.toUpperCase()} IGNITED`
+                    : 'Perform full seal to unleash'}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Collapsible Session Captures Drawer */}
+        {showGalleryDrawer && gallery.length > 0 && (
+          <div className="mt-3 rounded-2xl border border-[#F5E6C8]/15 bg-black/90 p-4 backdrop-blur-md">
+            <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
+              <span className="font-title text-xs font-bold tracking-wider text-[#F5E6C8] uppercase">
+                Captured Training Media ({gallery.length})
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowGalleryDrawer(false)}
+                className="text-xs text-zinc-400 hover:text-white"
+              >
+                Close
+              </button>
+            </div>
+            <div className="mt-3 flex items-center gap-3 overflow-x-auto pb-2 scrollbar-none">
+              {gallery.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex w-44 shrink-0 flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950"
+                >
+                  {item.kind === 'photo' ? (
+                    <img
+                      src={item.url}
+                      alt={item.jutsu}
+                      className="aspect-video w-full object-cover"
+                    />
+                  ) : (
+                    <video
+                      src={item.url}
+                      controls
+                      className="aspect-video w-full object-cover"
+                    />
+                  )}
+                  <div className="flex items-center justify-between px-2.5 py-1.5 text-[11px] text-zinc-300">
+                    <span className="truncate capitalize">{item.jutsu}</span>
+                    <div className="flex items-center gap-1">
+                      <a
+                        href={item.url}
+                        download={`naruto-webcam-${item.jutsu}.${
+                          item.kind === 'photo' ? 'png' : 'webm'
+                        }`}
+                        aria-label="Download capture"
+                        className="p-1 text-zinc-400 hover:text-white"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => onDeleteMedia(item.id)}
+                        aria-label="Delete capture"
+                        className="p-1 text-zinc-400 hover:text-red-400"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
