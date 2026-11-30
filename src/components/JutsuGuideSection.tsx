@@ -47,13 +47,13 @@ export function JutsuGuideSection({ onTryJutsu }: JutsuGuideSectionProps) {
       className="mx-auto max-w-[1440px] border-t border-zinc-800/80 px-6 py-16"
     >
       <div className="max-w-2xl">
-        <p className="text-xs font-bold tracking-[0.2em] text-[#F97316] uppercase font-sans">
+        <p className="font-sub text-xs font-semibold tracking-[0.22em] text-[#EA580C] uppercase">
           SHINOBI CODEX
         </p>
-        <h2 className="mt-1 font-display text-2xl font-extrabold tracking-normal text-[#F5E6C8] uppercase sm:text-3xl">
+        <h2 className="mt-1 font-serif-hero text-3xl font-semibold tracking-wide text-[#FDFBF7] uppercase sm:text-4xl">
           HAND SIGN REFERENCE
         </h2>
-        <p className="mt-2 text-sm leading-relaxed text-zinc-300 font-sans">
+        <p className="mt-2 text-xs sm:text-sm leading-relaxed text-zinc-300 font-normal">
           Show any of these three hand seals to your webcam when Auto Detection
           is enabled, or click a technique below to test it right away.
         </p>
@@ -95,7 +95,7 @@ export function JutsuGuideSection({ onTryJutsu }: JutsuGuideSectionProps) {
                     .getElementById('studio')
                     ?.scrollIntoView({ behavior: 'smooth' });
                 }}
-                className="mt-6 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-2.5 font-title text-xs font-bold tracking-wider uppercase text-zinc-100 transition hover:border-[#F97316] hover:bg-[#F97316] hover:text-zinc-950"
+                className="mt-6 w-full rounded-full border border-[#EA580C]/80 bg-black/60 px-5 py-2.5 font-sub text-xs font-medium tracking-[0.16em] uppercase text-[#FAFAF9] transition hover:bg-[#EA580C] hover:text-white shadow-sm"
               >
                 Activate {card.title}
               </button>
