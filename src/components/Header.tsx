@@ -62,10 +62,10 @@ export function Header({
           <button
             type="button"
             onClick={onToggleCamera}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 font-title text-xs font-bold tracking-wider uppercase transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F97316] ${
+            className={`inline-flex items-center gap-2 rounded-full px-5 py-2 font-sub text-xs font-medium tracking-[0.16em] uppercase transition-all whitespace-nowrap shrink-0 shadow-sm ${
               cameraActive
-                ? 'border border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800'
-                : 'bg-[#F97316] text-zinc-950 hover:bg-[#FB923C] shadow-md'
+                ? 'border border-zinc-700 bg-zinc-900/90 text-zinc-200 hover:bg-zinc-800'
+                : 'border border-[#EA580C]/80 bg-[#EA580C] text-white hover:bg-[#C2410C]'
             }`}
           >
             {cameraActive ? (
