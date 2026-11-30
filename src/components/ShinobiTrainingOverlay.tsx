@@ -636,19 +636,19 @@ export function ShinobiTrainingOverlay({
       }}
     >
       {/* 1. TOP BAR — Compact title, camera status & return action */}
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-2.5 rounded-full border border-[#F5E6C8]/20 bg-black/75 px-4 py-2 backdrop-blur-md shadow-xl">
-          <KonohaLeafSymbol className="h-4 w-4 text-[#F97316]" />
-          <span className="font-display text-xs font-bold tracking-[0.2em] text-[#F5E6C8] uppercase">
-            SHINOBI TRAINING STUDIO
+      <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-1 py-1">
+        <div className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-black/70 px-4 py-2 backdrop-blur-md shadow-lg">
+          <KonohaLeafSymbol className="h-4 w-4 text-[#EA580C]" />
+          <span className="font-sub text-xs font-semibold tracking-[0.2em] text-[#FAFAF9] uppercase">
+            SHINOBI STUDIO
           </span>
-          <span className="hidden text-xs text-zinc-400 font-sans sm:inline">
-            · {cameraActive ? 'Webcam Live' : 'Camera Standby'}
+          <span className="hidden sm:inline font-sub text-[11px] text-zinc-400 font-normal">
+            · {cameraActive ? 'Webcam Live' : 'Standby'}
           </span>
         </div>
 
         {/* Live feedback pill */}
-        <div className="hidden md:inline-flex items-center gap-2 rounded-full border border-[#F97316]/30 bg-black/65 px-4 py-1.5 text-xs font-medium text-zinc-200 backdrop-blur-md">
+        <div className="hidden md:inline-flex items-center gap-2 rounded-full border border-white/10 bg-black/60 px-4 py-2 text-xs font-normal text-zinc-300 backdrop-blur-md">
           <span
             className={`h-2 w-2 rounded-full ${
               isJutsuActive
@@ -658,15 +658,15 @@ export function ShinobiTrainingOverlay({
                 : 'bg-zinc-500'
             }`}
           />
-          <span className="font-sans truncate max-w-md">{trainingFeedback}</span>
+          <span className="font-sub text-xs tracking-wider truncate max-w-sm">{trainingFeedback}</span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           {gallery.length > 0 && (
             <button
               type="button"
               onClick={() => setShowGalleryDrawer((prev) => !prev)}
-              className="rounded-full border border-[#F5E6C8]/20 bg-black/75 px-3.5 py-1.5 font-title text-xs font-bold tracking-wider text-[#F5E6C8] backdrop-blur-md transition hover:border-[#F97316] uppercase"
+              className="rounded-full border border-white/15 bg-black/60 px-4 py-2 font-sub text-xs font-medium tracking-wider text-zinc-300 backdrop-blur-md transition hover:border-[#EA580C] hover:text-white uppercase"
             >
               {showGalleryDrawer
                 ? 'Hide Captures'
@@ -677,7 +677,7 @@ export function ShinobiTrainingOverlay({
           <button
             type="button"
             onClick={onReturnToVillage}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#F5E6C8]/25 bg-black/75 px-4 py-1.5 font-title text-xs font-bold tracking-wider text-[#F5E6C8] backdrop-blur-md transition hover:border-[#F97316] hover:bg-[#F97316] hover:text-zinc-950 uppercase shadow-lg"
+            className="inline-flex items-center gap-2 rounded-full border border-[#EA580C]/80 bg-black/70 px-4 py-2 font-sub text-xs font-medium tracking-[0.18em] text-[#FAFAF9] backdrop-blur-md transition hover:bg-[#EA580C] hover:text-white uppercase shadow-md active:scale-95"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>RETURN</span>
@@ -719,9 +719,9 @@ export function ShinobiTrainingOverlay({
 
           {/* Active Jutsu Banner Overlay */}
           {isJutsuActive && (
-            <div className="pointer-events-none absolute left-4 top-4 z-20 flex items-center gap-2 rounded-full border border-sky-400/50 bg-black/80 px-4 py-1.5 backdrop-blur-md shadow-2xl">
-              <Sparkles className="h-4 w-4 text-sky-400 animate-spin" />
-              <span className="font-display text-sm font-bold tracking-wider text-sky-300 uppercase">
+            <div className="pointer-events-none absolute left-4 top-4 z-20 flex items-center gap-2 rounded-full border border-sky-400/50 bg-black/75 px-4 py-1.5 backdrop-blur-md shadow-xl">
+              <Sparkles className="h-3.5 w-3.5 text-sky-400 animate-spin" />
+              <span className="font-sub text-xs font-medium tracking-[0.2em] text-sky-300 uppercase">
                 {activeJutsu.replace('-', ' ')} ACTIVE
               </span>
             </div>
@@ -729,7 +729,7 @@ export function ShinobiTrainingOverlay({
 
           {/* Recording Indicator */}
           {isRecording && (
-            <div className="pointer-events-none absolute right-4 top-4 z-20 flex items-center gap-2 rounded-full bg-red-600/90 px-3 py-1 font-mono text-xs font-bold tabular-nums text-white shadow-lg animate-pulse">
+            <div className="pointer-events-none absolute left-4 bottom-20 z-20 flex items-center gap-2 rounded-full bg-red-600/90 px-3 py-1 font-mono text-xs font-semibold tabular-nums text-white shadow-lg animate-pulse">
               <span className="h-2 w-2 rounded-full bg-white" />
               <span>REC {formatDuration(recordSeconds)}</span>
             </div>
@@ -746,31 +746,31 @@ export function ShinobiTrainingOverlay({
           {/* Pre-Permission / Camera Standby Card */}
           {!cameraActive && !useDemoPractice && (
             <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#0D0C0B]/90 px-6 text-center backdrop-blur-sm">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full border border-[#F97316]/50 bg-[#F97316]/20 text-[#F97316] shadow-xl">
-                <Camera className="h-7 w-7" aria-hidden="true" />
+              <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#EA580C]/60 bg-[#EA580C]/15 text-[#EA580C] shadow-lg">
+                <Camera className="h-6 w-6" aria-hidden="true" />
               </div>
-              <h3 className="mt-4 font-display text-2xl font-extrabold tracking-wide text-[#F5E6C8] uppercase">
+              <h3 className="mt-4 font-serif-hero text-2xl sm:text-3xl font-semibold tracking-wide text-[#FDFBF7] uppercase">
                 {permissionState === 'requesting'
                   ? 'INITIALISING WEBCAM...'
                   : permissionState === 'denied'
                   ? 'CAMERA PERMISSION REQUIRED'
                   : 'ACTIVATE SHINOBI WEBCAM'}
               </h3>
-              <p className="mt-2 max-w-md text-sm leading-relaxed text-zinc-300 font-sans">
+              <p className="mt-2 max-w-md text-xs sm:text-[13px] leading-relaxed text-zinc-300 font-normal">
                 {permissionState === 'denied'
                   ? cameraError ||
                     'Camera access was blocked. Please grant webcam permissions in your browser to practice Jutsu.'
                   : 'Step in front of the lens. MediaPipe tracks your hand signs live, allowing you to channel Rasengan, Chidori, and Shadow Clones.'}
               </p>
 
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-3.5">
                 <button
                   type="button"
                   onClick={() => onCameraActiveChange(true)}
                   disabled={permissionState === 'requesting'}
-                  className="inline-flex items-center gap-2.5 rounded-full bg-[#F97316] px-6 py-3 font-title text-sm font-bold tracking-wider text-zinc-950 uppercase shadow-xl transition hover:bg-[#FB923C] disabled:opacity-50"
+                  className="inline-flex items-center gap-2.5 rounded-full border border-[#EA580C]/80 bg-black/80 px-6 py-3 font-sub text-xs font-medium tracking-[0.2em] text-[#FAFAF9] uppercase shadow-lg transition hover:bg-[#EA580C] hover:text-white disabled:opacity-50"
                 >
-                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>
                     {permissionState === 'denied' ? 'Try Again' : 'Enable Camera'}
                   </span>
@@ -779,7 +779,7 @@ export function ShinobiTrainingOverlay({
                 <button
                   type="button"
                   onClick={() => setUseDemoPractice(true)}
-                  className="rounded-full border border-[#F5E6C8]/30 px-5 py-2.5 font-title text-xs font-semibold text-[#F5E6C8] transition hover:bg-white/10 uppercase"
+                  className="rounded-full border border-white/20 bg-black/40 px-5 py-3 font-sub text-xs font-medium tracking-[0.18em] text-zinc-300 transition hover:border-[#EA580C] hover:text-white uppercase"
                 >
                   Demo Without Camera
                 </button>
@@ -789,7 +789,7 @@ export function ShinobiTrainingOverlay({
 
           {/* Quick Floating Camera Controls (Top Right) */}
           {cameraActive && (
-            <div className="absolute right-4 top-4 z-20 flex items-center gap-2 rounded-full border border-white/10 bg-black/60 p-1 backdrop-blur-md">
+            <div className="absolute right-4 top-4 z-20 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/60 p-1.5 backdrop-blur-md shadow-lg">
               <button
                 type="button"
                 onClick={() =>
@@ -798,11 +798,11 @@ export function ShinobiTrainingOverlay({
                 title={settings.showLandmarks ? 'Hide Landmarks' : 'Show Landmarks'}
                 className={`rounded-full p-2 text-xs transition ${
                   settings.showLandmarks
-                    ? 'bg-[#F97316] text-zinc-950'
+                    ? 'bg-[#EA580C] text-white shadow'
                     : 'text-zinc-400 hover:text-white'
                 }`}
               >
-                <Eye className="h-4 w-4" aria-hidden="true" />
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
 
               <button
@@ -811,12 +811,12 @@ export function ShinobiTrainingOverlay({
                   onUpdateSettings({ soundEnabled: !settings.soundEnabled })
                 }
                 title={settings.soundEnabled ? 'Mute Audio' : 'Unmute Audio'}
-                className="rounded-full p-2 text-zinc-300 hover:text-white transition"
+                className="rounded-full p-2 text-zinc-400 hover:text-white transition"
               >
                 {settings.soundEnabled ? (
-                  <Volume2 className="h-4 w-4 text-[#F97316]" />
+                  <Volume2 className="h-3.5 w-3.5 text-[#EA580C]" />
                 ) : (
-                  <VolumeX className="h-4 w-4" />
+                  <VolumeX className="h-3.5 w-3.5" />
                 )}
               </button>
 
@@ -824,31 +824,31 @@ export function ShinobiTrainingOverlay({
                 type="button"
                 onClick={() => onCameraActiveChange(false)}
                 title="Stop Camera"
-                className="rounded-full p-2 text-zinc-300 hover:text-red-400 transition"
+                className="rounded-full p-2 text-zinc-400 hover:text-red-400 transition"
               >
-                <CameraOff className="h-4 w-4" />
+                <CameraOff className="h-3.5 w-3.5" />
               </button>
             </div>
           )}
 
           {/* SNAPCHAT-STYLE HORIZONTAL FILTER CAROUSEL (BOTTOM-CENTRE OF CAMERA) */}
-          <div className="absolute inset-x-0 bottom-3 z-20 flex flex-col items-center justify-end pointer-events-none">
-            <div className="pointer-events-auto flex items-center gap-3 overflow-x-auto rounded-full border border-white/20 bg-black/75 px-4 py-2 backdrop-blur-lg shadow-2xl max-w-[94%] scrollbar-none">
+          <div className="absolute inset-x-0 bottom-4 z-20 flex flex-col items-center justify-end pointer-events-none">
+            <div className="pointer-events-auto flex items-center gap-3.5 overflow-x-auto rounded-full border border-white/20 bg-black/80 px-4 py-2 backdrop-blur-xl shadow-2xl max-w-[94%] scrollbar-none">
               {/* Shutter capture button on left of carousel */}
               <button
                 type="button"
                 onClick={handleCapturePhoto}
                 disabled={!cameraActive && !useDemoPractice}
                 aria-label="Take Photo Snapshot"
-                className="group relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-white bg-white/20 transition hover:scale-105 active:scale-95 disabled:opacity-40"
+                className="group relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-white/80 bg-white/10 transition hover:scale-105 active:scale-95 disabled:opacity-40"
               >
-                <span className="h-8 w-8 rounded-full bg-white transition group-hover:bg-[#F97316]" />
+                <span className="h-8 w-8 rounded-full bg-white transition group-hover:bg-[#EA580C]" />
               </button>
 
               <div className="h-6 w-px bg-white/20 shrink-0" aria-hidden="true" />
 
               {/* Snapchat circular filter bubbles */}
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5 sm:gap-3.5">
                 {CAMERA_FILTERS.map((f) => {
                   const isSelected = settings.filter === f.id;
                   return (
@@ -857,14 +857,14 @@ export function ShinobiTrainingOverlay({
                       type="button"
                       onClick={() => onUpdateSettings({ filter: f.id })}
                       className={`group relative flex flex-col items-center shrink-0 transition-transform ${
-                        isSelected ? 'scale-110' : 'hover:scale-105 opacity-80 hover:opacity-100'
+                        isSelected ? 'scale-105' : 'hover:scale-105 opacity-75 hover:opacity-100'
                       }`}
                     >
                       <div
-                        className={`flex h-11 w-11 items-center justify-center rounded-full border-2 font-display text-[11px] font-bold transition-all shadow-md ${
+                        className={`flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full border-2 font-sub text-[11px] font-bold transition-all shadow-md ${
                           isSelected
-                            ? 'border-[#F97316] ring-2 ring-[#F97316]/50 bg-black text-white'
-                            : 'border-white/30 bg-zinc-900/90 text-zinc-300 group-hover:border-white/70'
+                            ? 'border-[#EA580C] ring-2 ring-[#EA580C]/50 bg-black text-white'
+                            : 'border-white/25 bg-zinc-900/90 text-zinc-300 group-hover:border-white/60'
                         }`}
                         style={{
                           borderColor: isSelected ? f.color : undefined,
@@ -873,7 +873,7 @@ export function ShinobiTrainingOverlay({
                         <span>{f.badge}</span>
                       </div>
                       <span
-                        className={`mt-1 font-title text-[10px] font-semibold tracking-wider uppercase whitespace-nowrap ${
+                        className={`mt-1 font-sub text-[9px] sm:text-[10px] font-medium tracking-wider uppercase whitespace-nowrap ${
                           isSelected ? 'text-[#F5E6C8]' : 'text-zinc-400'
                         }`}
                       >
@@ -895,7 +895,7 @@ export function ShinobiTrainingOverlay({
                 className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 transition hover:scale-105 active:scale-95 disabled:opacity-40 ${
                   isRecording
                     ? 'border-red-500 bg-red-600/30'
-                    : 'border-white bg-white/20'
+                    : 'border-white/80 bg-white/10'
                 }`}
               >
                 {isRecording ? (
@@ -911,53 +911,53 @@ export function ShinobiTrainingOverlay({
 
       {/* 3. BELOW CAMERA — CLEAN TELEMETRY & HAND-SIGN SEQUENCE PROGRESS */}
       <div className="mx-auto w-full max-w-5xl">
-        <div className="rounded-2xl border border-[#F5E6C8]/15 bg-[#12100E]/85 p-3.5 backdrop-blur-md shadow-xl sm:p-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-center">
+        <div className="rounded-2xl border border-white/10 bg-black/60 p-3 sm:p-3.5 backdrop-blur-md shadow-lg">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:items-center">
             {/* Step 1: Hand in Frame */}
             <div
-              className={`flex items-center gap-3 rounded-xl border p-3 transition ${
+              className={`flex items-center gap-3 rounded-xl border p-2.5 sm:p-3 transition ${
                 handDetected
-                  ? 'border-[#84CC16]/60 bg-[#84CC16]/12 text-[#D9F99D]'
-                  : 'border-zinc-800 bg-black/40 text-zinc-400'
+                  ? 'border-[#84CC16]/50 bg-[#84CC16]/10 text-[#D9F99D]'
+                  : 'border-white/10 bg-black/40 text-zinc-400'
               }`}
             >
               <CheckCircle2
-                className={`h-5 w-5 shrink-0 ${
+                className={`h-4 w-4 sm:h-5 sm:w-5 shrink-0 ${
                   handDetected ? 'text-[#84CC16]' : 'text-zinc-600'
                 }`}
               />
               <div className="min-w-0">
-                <p className="font-title text-[11px] font-bold tracking-wider uppercase">
+                <p className="font-sub text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase">
                   Step 1: Hand Centered
                 </p>
-                <p className="text-xs truncate font-sans">
+                <p className="text-xs truncate font-normal text-zinc-300">
                   {handDetected
                     ? `${detectionInfo.hands.length} Hand(s) Detected`
-                    : 'Position hand in camera frame'}
+                    : 'Position hand in frame'}
                 </p>
               </div>
             </div>
 
             {/* Step 2: Sign Recognition */}
             <div
-              className={`flex items-center gap-3 rounded-xl border p-3 transition ${
+              className={`flex items-center gap-3 rounded-xl border p-2.5 sm:p-3 transition ${
                 detectionInfo.detectedJutsu !== 'none'
-                  ? 'border-[#F97316]/60 bg-[#F97316]/15 text-[#FDBA74]'
-                  : 'border-zinc-800 bg-black/40 text-zinc-400'
+                  ? 'border-[#EA580C]/60 bg-[#EA580C]/15 text-[#FED7AA]'
+                  : 'border-white/10 bg-black/40 text-zinc-400'
               }`}
             >
               <CheckCircle2
-                className={`h-5 w-5 shrink-0 ${
+                className={`h-4 w-4 sm:h-5 sm:w-5 shrink-0 ${
                   detectionInfo.detectedJutsu !== 'none'
-                    ? 'text-[#F97316]'
+                    ? 'text-[#EA580C]'
                     : 'text-zinc-600'
                 }`}
               />
               <div className="min-w-0">
-                <p className="font-title text-[11px] font-bold tracking-wider uppercase">
+                <p className="font-sub text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase">
                   Step 2: Form Hand Sign
                 </p>
-                <p className="text-xs truncate font-sans font-medium text-white">
+                <p className="text-xs truncate font-medium text-white">
                   {detectionInfo.signLabel}
                 </p>
               </div>
@@ -965,25 +965,25 @@ export function ShinobiTrainingOverlay({
 
             {/* Step 3: Jutsu Activation */}
             <div
-              className={`flex items-center gap-3 rounded-xl border p-3 transition ${
+              className={`flex items-center gap-3 rounded-xl border p-2.5 sm:p-3 transition ${
                 isJutsuActive
-                  ? 'border-[#38BDF8]/70 bg-[#38BDF8]/15 text-sky-200'
-                  : 'border-zinc-800 bg-black/40 text-zinc-400'
+                  ? 'border-sky-400/60 bg-sky-500/15 text-sky-200'
+                  : 'border-white/10 bg-black/40 text-zinc-400'
               }`}
             >
               <Sparkles
-                className={`h-5 w-5 shrink-0 ${
+                className={`h-4 w-4 sm:h-5 sm:w-5 shrink-0 ${
                   isJutsuActive ? 'text-sky-400 animate-spin' : 'text-zinc-600'
                 }`}
               />
               <div className="min-w-0">
-                <p className="font-title text-[11px] font-bold tracking-wider uppercase">
+                <p className="font-sub text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase">
                   Step 3: Jutsu Channeling
                 </p>
-                <p className="text-xs truncate font-sans font-semibold text-white">
+                <p className="text-xs truncate font-semibold text-white">
                   {isJutsuActive
                     ? `${activeJutsu.toUpperCase()} IGNITED`
-                    : 'Perform full seal to unleash'}
+                    : 'Hold valid seal to unleash'}
                 </p>
               </div>
             </div>
