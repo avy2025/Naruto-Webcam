@@ -15,17 +15,21 @@ const VERIFIED_SIGN_JUTSU: Partial<Record<HandSignDiagramKind, ChallengeJutsuId>
   'open-palm': 'rasengan',
   'lightning-claw': 'chidori',
   'two-finger-seal': 'shadow-clone',
+  'wind-blade-seal': 'rasenshuriken',
 };
 
 const ACTIVATION_SUPPORTED: ChallengeJutsuId[] = [
   'rasengan',
   'chidori',
   'shadow-clone',
+  'rasenshuriken',
 ];
 
 const STEP_NOTES: Partial<Record<ChallengeJutsuId, string>> = {
   'shadow-clone':
     'The existing tracker also accepts the two-hand Cross Seal as an alternative to this sign.',
+  'rasenshuriken':
+    'Keep your pinky and thumb curled; extending four fingers will trigger Rasengan instead.',
 };
 
 function verifiedStepsFor(entry: (typeof JUTSU_CATALOG)[number]): ChallengeSignStep[] {

@@ -1,6 +1,7 @@
 import rasenganGuideImg from '../assets/images/jutsu_rasengan_guide_1795781420830.jpg';
 import chidoriGuideImg from '../assets/images/jutsu_chidori_guide_1795781421952.jpg';
 import shadowCloneGuideImg from '../assets/images/jutsu_shadow_clone_guide_1795781421426.jpg';
+import rasenshurikenGuideImg from '../assets/images/jutsu_rasenshuriken_guide.svg';
 import { JutsuType } from '../types/jutsu';
 
 export type HandSignDiagramKind =
@@ -8,7 +9,8 @@ export type HandSignDiagramKind =
   | 'open-palm'
   | 'lightning-claw'
   | 'two-finger-seal'
-  | 'cross-seal';
+  | 'cross-seal'
+  | 'wind-blade-seal';
 
 export interface JutsuSignStep {
   stepNumber: number;
@@ -119,6 +121,36 @@ export const JUTSU_CATALOG: JutsuManualEntry[] = [
         instruction:
           'Optionally bring both hands together into the classic Cross Seal (or hold the two-finger seal) to burst clones.',
         diagram: 'cross-seal',
+      },
+    ],
+  },
+  {
+    id: 'rasenshuriken',
+    name: 'RASENSHURIKEN',
+    japaneseName: '風遁・螺旋手裏剣',
+    classification: 'Wind Release · Palm Tracked',
+    tagline: 'Master the wind-blade seal to forge the Rasenshuriken.',
+    description:
+      'A powerful spinning chakra shuriken formed from concentrated wind-style chakra, held steady above the palm.',
+    effectSummary:
+      'Manifests a large four-pointed spinning wind chakra shuriken with a bright core, rotating blades, and wind trails tracked to your hand.',
+    shortcut: 'Key 4',
+    accentColor: '#22D3EE',
+    image: rasenshurikenGuideImg,
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Center Hand in Frame',
+        instruction:
+          'Raise your dominant hand clearly into the webcam frame so the tracker can read your palm and fingertips.',
+        diagram: 'hand-focus',
+      },
+      {
+        stepNumber: 2,
+        title: 'Wind Blade Seal',
+        instruction:
+          'Extend your index, middle, and ring fingers upward while keeping your pinky and thumb curled in. Hold the three-finger wind blade steady toward the camera.',
+        diagram: 'wind-blade-seal',
       },
     ],
   },

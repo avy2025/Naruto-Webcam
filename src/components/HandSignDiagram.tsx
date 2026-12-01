@@ -165,6 +165,32 @@ export function HandSignDiagram({
           />
         </>
       )}
+
+      {kind === 'wind-blade-seal' && (
+        <>
+          <circle cx="32" cy="38" r="8" fill={accentColor} fillOpacity="0.18" stroke={accentColor} strokeWidth="1.4" strokeDasharray="2.5 2" />
+          <path
+            d="M24 31V15M32 29V11M40 31V15"
+            stroke="#F5E6C8"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+          <path
+            d="M20 40C18 36 19 32 22 30M44 40C46 36 45 32 42 30"
+            stroke="#F5E6C8"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeOpacity="0.55"
+          />
+          <path
+            d="M23 38C23 44 26.5 49 32 49C37.5 49 41 44 41 38C41 34.5 39 32 36 31H28C25 32 23 34.5 23 38Z"
+            stroke="#F5E6C8"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <path d="M32 36L36 40L32 44L28 40Z" fill={accentColor} fillOpacity="0.9" />
+        </>
+      )}
     </svg>
   );
 }
