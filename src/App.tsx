@@ -18,6 +18,9 @@ export function App() {
 
   const [hasInitializedTraining, setHasInitializedTraining] = useState(false);
   const [trainingOpen, setTrainingOpen] = useState(false);
+  // Challenge mode owns Jutsu activation; manual shortcuts are disabled while
+  // a challenge screen is open so effects cannot be triggered from the UI.
+  const [challengeActive, setChallengeActive] = useState(false);
 
   // STATE 1 & 2: No jutsu is active by default; becomes active ONLY after hand-sign sequence validation
   const [activeJutsu, setActiveJutsu] = useState<JutsuType>('none');
@@ -98,7 +101,7 @@ export function App() {
 
   // Keyboard shortcuts 0-3 inside same-page training station
   useEffect(() => {
-    if (!trainingOpen) return;
+    if (!trainingOpen || challengeActive) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (
         e.target instanceof HTMLInputElement ||
@@ -113,7 +116,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [trainingOpen]);
+  }, [trainingOpen, challengeActive]);
 
   return (
     <div className="min-h-screen bg-[#09090B] text-zinc-100">
@@ -152,6 +155,7 @@ export function App() {
           onCaptureMedia={handleCaptureMedia}
           onDeleteMedia={handleDeleteMedia}
           onReturnToVillage={handleReturnToVillage}
+          onChallengeActiveChange={setChallengeActive}
         />
       )}
     </div>
