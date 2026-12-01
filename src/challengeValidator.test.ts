@@ -316,4 +316,43 @@ function createMockHand(extended: {
   console.log('✅ Test 10: Completion time is derived from validated frames');
 }
 
-console.log('\n🎉 ALL 10 SHINOBI TRAINING CHALLENGE TESTS PASSED!\n');
+// 11. Rasenshuriken maps to a distinct classifier gesture and can complete a single-step challenge.
+{
+  const windBlade = classifyHandSigns(
+    [createMockHand({ thumb: false, index: true, middle: true, ring: true, pinky: false })],
+    true
+  );
+  assert(windBlade.jutsu === 'rasenshuriken', 'Wind blade seal must classify as rasenshuriken');
+  assert(windBlade.confidence >= CHALLENGE_CONFIDENCE_THRESHOLD, 'Wind blade seal must clear challenge confidence threshold');
+
+  const rasenshurikenDef: ChallengeDefinition = {
+    id: 'rasenshuriken',
+    name: 'RASENSHURIKEN',
+    japaneseName: '風遁・螺旋手裏剣',
+    classification: 'Test fixture',
+    description: '',
+    image: '',
+    accentColor: '#22D3EE',
+    steps: [
+      {
+        stepNumber: 1,
+        title: 'Wind Blade Seal',
+        instruction: 'Three fingers up, thumb and pinky curled.',
+        diagram: 'wind-blade-seal',
+        expectedJutsu: 'rasenshuriken',
+      },
+    ],
+    available: true,
+  };
+
+  const completed = applyFrames(
+    createChallengeProgress(1000),
+    rasenshurikenDef,
+    detection('rasenshuriken', 'Wind Blade Seal (Rasenshuriken)'),
+    CHALLENGE_STABLE_FRAMES
+  );
+  assert(completed.completedNow, 'Stable Rasenshuriken sign must complete challenge');
+  console.log('✅ Test 11: Rasenshuriken gesture is mapped and completes challenge validation');
+}
+
+console.log('\n🎉 ALL 11 SHINOBI TRAINING CHALLENGE TESTS PASSED!\n');

@@ -3,7 +3,7 @@
  * Verifies that:
  * 1. An empty or initial hand state never activates any Jutsu (STATE 1 - CAMERA CLOSED / READY).
  * 2. Partial/intermediate hand poses return 'none' and NEVER activate a Jutsu prematurely.
- * 3. Complete and valid hand sign poses activate the corresponding Jutsu (Rasengan, Chidori, Shadow Clone).
+ * 3. Complete and valid hand sign poses activate the corresponding Jutsu (Rasengan, Chidori, Shadow Clone, Rasenshuriken).
  * 4. Camera filters change only visual filter state and NEVER trigger or mutate Jutsu state.
  */
 import { classifyHandSigns } from './utils/handSignClassifier';
@@ -146,7 +146,38 @@ function createMockHand(extendedFingers: {
   console.log('✅ Test 5 Passed: Valid two-finger cross seal activates Multi Shadow Clone');
 }
 
-// TEST 6: Camera Filters are genuinely functional and independent of Jutsu state
+// TEST 6: Valid Wind Blade Seal (Index+Middle+Ring extended, Thumb+Pinky curled) activates Rasenshuriken
+{
+  const windBladeHand = createMockHand({
+    thumb: false,
+    index: true,
+    middle: true,
+    ring: true,
+    pinky: false,
+  });
+  const result = classifyHandSigns([windBladeHand], true);
+  assert(
+    result.jutsu === 'rasenshuriken',
+    `Wind blade seal must activate "rasenshuriken", got "${result.jutsu}"`
+  );
+  assert(result.confidence >= 0.86, 'Rasenshuriken confidence must be >= 0.86');
+  console.log('✅ Test 6 Passed: Valid wind blade seal activates Rasenshuriken');
+}
+
+// TEST 7: Rasenshuriken must be distinct from existing gestures
+{
+  const openPalm = classifyHandSigns([createMockHand({ thumb: true, index: true, middle: true, ring: true, pinky: true })], true);
+  const fist = classifyHandSigns([createMockHand({ thumb: false, index: false, middle: false, ring: false, pinky: false })], true);
+  const twoFinger = classifyHandSigns([createMockHand({ thumb: false, index: true, middle: true, ring: false, pinky: false })], true);
+  const threeWithThumb = classifyHandSigns([createMockHand({ thumb: true, index: true, middle: true, ring: true, pinky: false })], true);
+  assert(openPalm.jutsu === 'rasengan', 'Open palm must remain Rasengan');
+  assert(fist.jutsu === 'chidori', 'Fist must remain Chidori');
+  assert(twoFinger.jutsu === 'shadow-clone', 'Two-finger seal must remain Shadow Clone');
+  assert(threeWithThumb.jutsu !== 'rasenshuriken', 'Thumb-extended 3-finger pose must not activate Rasenshuriken');
+  console.log('✅ Test 7 Passed: Rasenshuriken gesture is distinct from existing gestures');
+}
+
+// TEST 8: Camera Filters are genuinely functional and independent of Jutsu state
 {
   assert(CAMERA_FILTERS.length === 6, 'Must provide 6 distinct camera filters');
   const filterIds = CAMERA_FILTERS.map((f) => f.id);
@@ -157,7 +188,7 @@ function createMockHand(extendedFingers: {
   assert(filterIds.includes('chakra-vision'), 'Must include chakra-vision');
   assert(filterIds.includes('naruto-aura'), 'Must include naruto-aura');
 
-  console.log('✅ Test 6 Passed: Filter catalog includes all 6 authentic filters without Jutsu coupling');
+  console.log('✅ Test 8 Passed: Filter catalog includes all 6 authentic filters without Jutsu coupling');
 }
 
-console.log('\n🎉 ALL 6 JUTSU LIFECYCLE & FILTER TESTS PASSED!\n');
+console.log('\n🎉 ALL 8 JUTSU LIFECYCLE & FILTER TESTS PASSED!\n');
