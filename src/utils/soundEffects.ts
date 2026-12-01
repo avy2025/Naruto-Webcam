@@ -69,28 +69,34 @@ class JutsuSoundEngine {
 
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.001, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(
-      jutsu === 'rasengan' ? 0.055 : 0.04,
-      ctx.currentTime + 0.25
-    );
+    const targetGain =
+      jutsu === 'rasengan' ? 0.055 : jutsu === 'rasenshuriken' ? 0.05 : 0.04;
+    gain.gain.exponentialRampToValueAtTime(targetGain, ctx.currentTime + 0.25);
     gain.connect(ctx.destination);
     this.activeGain = gain;
 
     const osc = ctx.createOscillator();
-    osc.type = jutsu === 'rasengan' ? 'sine' : 'sawtooth';
-    osc.frequency.setValueAtTime(
-      jutsu === 'rasengan' ? 145 : 220,
-      ctx.currentTime
-    );
+    osc.type =
+      jutsu === 'rasengan' ? 'sine' : jutsu === 'rasenshuriken' ? 'triangle' : 'sawtooth';
+    const freq =
+      jutsu === 'rasengan' ? 145 : jutsu === 'rasenshuriken' ? 180 : 220;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
 
-    // Subtle filter for warm chakra / electric buzz
+    // Subtle filter for warm chakra / electric buzz / wind chakra
     const filter = ctx.createBiquadFilter();
-    filter.type = jutsu === 'rasengan' ? 'lowpass' : 'bandpass';
-    filter.frequency.setValueAtTime(
-      jutsu === 'rasengan' ? 420 : 1850,
+    filter.type =
+      jutsu === 'rasengan'
+        ? 'lowpass'
+        : jutsu === 'rasenshuriken'
+        ? 'highpass'
+        : 'bandpass';
+    const filterFreq =
+      jutsu === 'rasengan' ? 420 : jutsu === 'rasenshuriken' ? 520 : 1850;
+    filter.frequency.setValueAtTime(filterFreq, ctx.currentTime);
+    filter.Q.setValueAtTime(
+      jutsu === 'rasengan' ? 2 : jutsu === 'rasenshuriken' ? 1.8 : 5,
       ctx.currentTime
     );
-    filter.Q.setValueAtTime(jutsu === 'rasengan' ? 2 : 5, ctx.currentTime);
 
     osc.connect(filter);
     filter.connect(gain);

@@ -386,6 +386,125 @@ export function renderChidori(
   ctx.restore();
 }
 
+export function renderRasenshuriken(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  intensity: number,
+  timeSec: number,
+  state: RenderState
+) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+
+  const outerRadius = radius * 2.45;
+  const bladeLength = radius * 1.75;
+  const bladeWidth = radius * 0.48;
+  const spin = timeSec * 11.5;
+
+  // Ambient wind-chakra field
+  const aura = ctx.createRadialGradient(cx, cy, radius * 0.2, cx, cy, outerRadius);
+  aura.addColorStop(0, `rgba(236, 254, 255, ${0.75 * intensity})`);
+  aura.addColorStop(0.25, `rgba(103, 232, 249, ${0.55 * intensity})`);
+  aura.addColorStop(0.55, `rgba(34, 211, 238, ${0.28 * intensity})`);
+  aura.addColorStop(0.8, `rgba(14, 165, 233, ${0.12 * intensity})`);
+  aura.addColorStop(1, 'rgba(14, 165, 233, 0)');
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(cx, cy, outerRadius, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Distortion / wind rings
+  ctx.strokeStyle = `rgba(165, 243, 252, ${0.22 * intensity})`;
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 3; i++) {
+    const r = radius * (1.45 + i * 0.32) + Math.sin(timeSec * 5 + i) * 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, spin * 0.35 + i, spin * 0.35 + i + Math.PI * 1.35);
+    ctx.stroke();
+  }
+
+  // Four-pointed spinning shuriken blades
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(spin);
+  for (let i = 0; i < 4; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI) / 2);
+
+    const bladeGrad = ctx.createLinearGradient(0, -radius * 0.15, 0, -bladeLength);
+    bladeGrad.addColorStop(0, `rgba(236, 254, 255, ${0.95 * intensity})`);
+    bladeGrad.addColorStop(0.45, `rgba(103, 232, 249, ${0.92 * intensity})`);
+    bladeGrad.addColorStop(1, `rgba(2, 132, 199, ${0.22 * intensity})`);
+    ctx.fillStyle = bladeGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, -bladeLength);
+    ctx.lineTo(bladeWidth * 0.55, -radius * 0.35);
+    ctx.lineTo(bladeWidth * 0.22, -radius * 0.12);
+    ctx.lineTo(-bladeWidth * 0.22, -radius * 0.12);
+    ctx.lineTo(-bladeWidth * 0.55, -radius * 0.35);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = `rgba(236, 254, 255, ${0.65 * intensity})`;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // trailing wind edge
+    ctx.strokeStyle = `rgba(165, 243, 252, ${0.55 * intensity})`;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(bladeWidth * 0.2, -radius * 0.42);
+    ctx.quadraticCurveTo(radius * 0.9, -radius * 0.95, radius * 1.1, -radius * 0.35);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  // Inner spinning ring
+  ctx.strokeStyle = `rgba(224, 247, 250, ${0.85 * intensity})`;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.62, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Bright chakra core
+  const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius * 0.85);
+  core.addColorStop(0, `rgba(255, 255, 255, ${1 * intensity})`);
+  core.addColorStop(0.28, `rgba(236, 254, 255, ${0.98 * intensity})`);
+  core.addColorStop(0.55, `rgba(103, 232, 249, ${0.85 * intensity})`);
+  core.addColorStop(0.85, `rgba(34, 211, 238, ${0.35 * intensity})`);
+  core.addColorStop(1, 'rgba(34, 211, 238, 0)');
+  ctx.fillStyle = core;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius * 0.85, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Wind particles / energy trails
+  const maxParticles = 110;
+  if (state.particles.length < maxParticles) {
+    for (let i = 0; i < 4; i++) {
+      const a = spin * 1.7 + Math.random() * Math.PI * 2;
+      const distFromCenter = radius * (0.55 + Math.random() * 1.35);
+      const tangential = 2.8 + Math.random() * 3.2;
+      state.particles.push({
+        x: cx + Math.cos(a) * distFromCenter,
+        y: cy + Math.sin(a) * distFromCenter,
+        vx: -Math.sin(a) * tangential + (Math.random() - 0.5) * 1.2,
+        vy: Math.cos(a) * tangential + (Math.random() - 0.5) * 1.2,
+        life: 1,
+        maxLife: 1,
+        size: 1.8 + Math.random() * 3.2,
+        color: Math.random() > 0.35 ? '#A5F3FC' : '#E0F2FE',
+      });
+    }
+  }
+
+  ctx.restore();
+}
+
 export function updateAndDrawParticles(
   ctx: CanvasRenderingContext2D,
   state: RenderState
