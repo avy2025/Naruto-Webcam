@@ -66,16 +66,16 @@ export function JutsuExplorerModal({
         className="scroll-parchment-panel relative flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#F5E6C8]/20 text-zinc-100"
       >
         {/* Top Scroll Header */}
-        <div className="flex items-center justify-between gap-4 border-b border-[#F5E6C8]/15 bg-[#191613]/90 px-5 py-4 sm:px-7">
+        <div className="flex items-center justify-between gap-4 border-b border-white/10 bg-[#161412] px-5 py-4 sm:px-7">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#F97316]/40 bg-[#F97316]/15 text-[#F97316]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#EA580C]/40 bg-[#EA580C]/10 text-[#EA580C]">
               <KonohaLeafSymbol className="h-5 w-5" />
             </span>
             <div className="min-w-0">
-              <p className="text-[11px] font-bold tracking-[0.2em] text-[#F5E6C8]/75 uppercase font-sans">
+              <p className="font-sub text-[11px] font-medium tracking-[0.2em] text-zinc-400 uppercase">
                 Konohagakure · Shinobi Training Scroll
               </p>
-              <h2 className="font-display text-xl font-extrabold tracking-normal text-[#F5E6C8] sm:text-2xl truncate uppercase">
+              <h2 className="font-serif-hero text-xl font-semibold tracking-wide text-[#FDFBF7] sm:text-2xl truncate uppercase">
                 JUTSU &amp; HAND-SIGN MANUAL
               </h2>
             </div>
@@ -85,7 +85,7 @@ export function JutsuExplorerModal({
             type="button"
             onClick={onClose}
             aria-label="Close Jutsu Explorer"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#F5E6C8]/20 bg-black/40 px-3.5 py-2 font-title text-xs font-bold tracking-wider text-[#F5E6C8] transition hover:border-[#F97316] hover:text-white shrink-0 uppercase"
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-4 py-2 font-sub text-xs font-medium tracking-wider text-zinc-300 transition hover:border-[#EA580C] hover:text-white shrink-0 uppercase"
           >
             <X className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">CLOSE</span>
@@ -93,7 +93,7 @@ export function JutsuExplorerModal({
         </div>
 
         {/* Technique Selector Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto border-b border-[#F5E6C8]/10 bg-[#12100E] px-5 py-3 sm:px-7">
+        <div className="flex items-center gap-2 overflow-x-auto border-b border-white/10 bg-[#110F0D] px-5 py-3 sm:px-7 scrollbar-none">
           {JUTSU_CATALOG.map((item) => {
             const selected = item.id === entry.id;
             return (
@@ -101,16 +101,16 @@ export function JutsuExplorerModal({
                 key={item.id}
                 type="button"
                 onClick={() => handleSelect(item.id)}
-                className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-xs font-semibold tracking-wider transition whitespace-nowrap shrink-0 ${
+                className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 font-sub text-xs font-medium tracking-wider transition whitespace-nowrap shrink-0 ${
                   selected
-                    ? 'border-[#F97316] bg-[#F97316] text-zinc-950 shadow-md'
-                    : 'border-[#F5E6C8]/15 bg-[#1B1815] text-[#F5E6C8]/80 hover:border-[#F5E6C8]/40 hover:text-white'
+                    ? 'border-[#EA580C] bg-[#EA580C] text-white shadow-md'
+                    : 'border-white/10 bg-black/40 text-zinc-400 hover:border-white/25 hover:text-zinc-200'
                 }`}
               >
-                <span className="font-display text-sm tracking-wide">
+                <span className="text-xs tracking-wide">
                   {item.name}
                 </span>
-                <span className="opacity-75">· {item.japaneseName}</span>
+                <span className="opacity-70 text-[11px]">· {item.japaneseName}</span>
               </button>
             );
           })}
@@ -210,11 +210,11 @@ export function JutsuExplorerModal({
         </div>
 
         {/* Footer Actions */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#F5E6C8]/15 bg-[#151311] px-5 py-4 sm:px-7">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#141210] px-5 py-4 sm:px-7">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-[#F5E6C8]/20 bg-transparent px-4 py-2 text-xs font-semibold text-[#F5E6C8] transition hover:border-[#F5E6C8]/50 hover:bg-white/5"
+            className="rounded-full border border-white/20 bg-transparent px-5 py-2.5 font-sub text-xs font-medium tracking-wider text-zinc-300 transition hover:border-[#EA580C] hover:text-white uppercase"
           >
             Back to Village Street
           </button>
@@ -222,10 +222,10 @@ export function JutsuExplorerModal({
           <button
             type="button"
             onClick={onMeetTeam}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#F97316] px-5 py-2.5 text-xs font-bold tracking-wider text-zinc-950 uppercase transition hover:bg-[#FB923C]"
+            className="inline-flex items-center gap-2.5 rounded-full border border-[#EA580C]/80 bg-[#EA580C] px-6 py-2.5 font-sub text-xs font-semibold tracking-wider text-white uppercase shadow-md transition hover:bg-[#C2410C]"
           >
             <span>Ready? Meet Your Team</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         </div>
       </div>
