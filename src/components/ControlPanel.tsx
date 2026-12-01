@@ -50,6 +50,9 @@ export function ControlPanel({
           <div className="text-sm font-bold text-white capitalize mt-0.5">
             {activeJutsu === 'none' ? 'None (Neutral Stance)' : activeJutsu.replace('-', ' ')}
           </div>
+          <p className="mt-2 text-[11px] text-zinc-500">
+            Keys 1–4: Rasengan, Chidori, Shadow Clone, Rasenshuriken. Manual activation is keyboard-only, not gesture-triggered.
+          </p>
         </div>
       </div>
 

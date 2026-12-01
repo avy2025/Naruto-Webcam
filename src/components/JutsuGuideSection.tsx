@@ -1,6 +1,7 @@
 import rasenganGuideImg from '../assets/images/jutsu_rasengan_guide_1795781420830.jpg';
 import chidoriGuideImg from '../assets/images/jutsu_chidori_guide_1795781421952.jpg';
 import shadowCloneGuideImg from '../assets/images/jutsu_shadow_clone_guide_1795781421426.jpg';
+import rasenshurikenGuideImg from '../assets/images/jutsu_rasenshuriken_guide.svg';
 import { JutsuType } from '../types/jutsu';
 
 interface JutsuGuideSectionProps {
@@ -38,6 +39,14 @@ const GUIDE_CARDS: {
       'Raise two fingers—or cross both hands in the signature seal—to burst smoke clouds and summon mirrored clones.',
     image: shadowCloneGuideImg,
   },
+  {
+    id: 'rasenshuriken',
+    title: 'Rasenshuriken',
+    sign: 'Wind Blade Seal · Key 4',
+    description:
+      'Extend index, middle, and ring fingers while curling thumb and pinky to forge a spinning wind-style chakra shuriken.',
+    image: rasenshurikenGuideImg,
+  },
 ];
 
 export function JutsuGuideSection({ onTryJutsu }: JutsuGuideSectionProps) {
@@ -54,12 +63,12 @@ export function JutsuGuideSection({ onTryJutsu }: JutsuGuideSectionProps) {
           HAND SIGN REFERENCE
         </h2>
         <p className="mt-2 text-xs sm:text-sm leading-relaxed text-zinc-300 font-normal">
-          Show any of these three hand seals to your webcam when Auto Detection
+          Show any of these hand seals to your webcam when Auto Detection
           is enabled, or click a technique below to test it right away.
         </p>
       </div>
 
-      <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
+      <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
         {GUIDE_CARDS.map((card) => (
           <article
             key={card.id}

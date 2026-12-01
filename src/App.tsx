@@ -113,6 +113,7 @@ export function App() {
       if (e.key === '1') setActiveJutsu('rasengan');
       if (e.key === '2') setActiveJutsu('chidori');
       if (e.key === '3') setActiveJutsu('shadow-clone');
+      if (e.key === '4') setActiveJutsu('rasenshuriken');
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);

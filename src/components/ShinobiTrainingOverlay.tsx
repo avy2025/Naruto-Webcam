@@ -46,6 +46,7 @@ import {
   drawHandLandmarks,
   renderChidori,
   renderRasengan,
+  renderRasenshuriken,
   renderShadowCloneLayer,
   renderSmokePuffs,
   spawnShadowCloneSmoke,
@@ -659,6 +660,16 @@ export function ShinobiTrainingOverlay({
           ay,
           120 * curSettings.intensity,
           curSettings.intensity,
+          rState
+        );
+      } else if (currentJutsu === 'rasenshuriken') {
+        renderRasenshuriken(
+          ctx,
+          ax,
+          ay,
+          132 * curSettings.intensity,
+          curSettings.intensity,
+          timeSec,
           rState
         );
       }

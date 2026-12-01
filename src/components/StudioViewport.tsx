@@ -21,6 +21,7 @@ import {
   drawHandLandmarks,
   renderChidori,
   renderRasengan,
+  renderRasenshuriken,
   renderShadowCloneLayer,
   renderSmokePuffs,
   spawnShadowCloneSmoke,
@@ -362,6 +363,16 @@ export function StudioViewport({
           ay,
           62 * curSettings.intensity,
           curSettings.intensity,
+          rState
+        );
+      } else if (currentJutsu === 'rasenshuriken') {
+        renderRasenshuriken(
+          ctx,
+          ax,
+          ay,
+          88 * curSettings.intensity,
+          curSettings.intensity,
+          timeSec,
           rState
         );
       }

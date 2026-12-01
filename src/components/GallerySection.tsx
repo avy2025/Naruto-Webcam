@@ -12,6 +12,7 @@ const JUTSU_NAMES: Record<JutsuType, string> = {
   rasengan: 'Rasengan',
   chidori: 'Chidori',
   'shadow-clone': 'Multi Shadow Clone',
+  rasenshuriken: 'Rasenshuriken',
 };
 
 export function GallerySection({ items, onDelete }: GallerySectionProps) {
