@@ -119,6 +119,26 @@ export function classifyHandSigns(
     };
   }
 
+  // Rasenshuriken: Wind Blade Seal (Index + Middle + Ring extended, Pinky + Thumb curled)
+  // Distinct from Open Palm (4 fingers) and Shadow Clone two-finger seal.
+  if (f.index && f.middle && f.ring && !f.pinky && !f.thumb) {
+    const fingerTips = [primary[8], primary[12], primary[16]];
+    const tipSpread =
+      (dist(fingerTips[0], fingerTips[1]) + dist(fingerTips[1], fingerTips[2])) / 2;
+    const palmWidth = dist(primary[5], primary[17]) || 0.0001;
+    const spreadRatio = tipSpread / palmWidth;
+    const confidentSpread = spreadRatio >= 0.28 && spreadRatio <= 1.15;
+    return {
+      jutsu: 'rasenshuriken',
+      signLabel: 'Wind Blade Seal (Rasenshuriken)',
+      confidence: confidentSpread ? 0.93 : 0.86,
+      anchor: {
+        x: mapX(primary[0].x * 0.35 + primary[9].x * 0.65),
+        y: primary[0].y * 0.35 + primary[9].y * 0.65 - 0.06,
+      },
+    };
+  }
+
   // Chidori Seal: Tense Claw / Closed Fist / Lightning thrust (0-1 main fingers extended)
   if (extendedCount <= 1) {
     return {

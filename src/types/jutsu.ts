@@ -1,4 +1,4 @@
-export type JutsuType = 'none' | 'rasengan' | 'chidori' | 'shadow-clone';
+export type JutsuType = 'none' | 'rasengan' | 'chidori' | 'shadow-clone' | 'rasenshuriken';
 
 export type CameraFilterId =
   | 'normal'
