@@ -1,4 +1,4 @@
-import { JutsuType, NormalizedPoint } from '../types/jutsu';
+import type { JutsuType, NormalizedPoint } from '../types/jutsu';
 
 function dist(a: NormalizedPoint, b: NormalizedPoint): number {
   const dx = a.x - b.x;

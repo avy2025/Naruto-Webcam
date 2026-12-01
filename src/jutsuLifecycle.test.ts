@@ -8,7 +8,7 @@
  */
 import { classifyHandSigns } from './utils/handSignClassifier';
 import { CAMERA_FILTERS } from './utils/cameraFilters';
-import { NormalizedPoint } from './types/jutsu';
+import type { NormalizedPoint } from './types/jutsu';
 
 function assert(condition: boolean, message: string) {
   if (!condition) {

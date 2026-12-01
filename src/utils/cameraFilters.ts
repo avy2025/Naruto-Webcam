@@ -1,4 +1,4 @@
-import { CameraFilterId, CameraFilterOption } from '../types/jutsu';
+import type { CameraFilterId, CameraFilterOption } from '../types/jutsu';
 
 export const CAMERA_FILTERS: CameraFilterOption[] = [
   {
