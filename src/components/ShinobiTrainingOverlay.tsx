@@ -23,6 +23,22 @@ import {
 } from '../types/jutsu';
 import { TrackerStatus, useHandTracker } from '../hooks/useHandTracker';
 import { JUTSU_CATALOG } from '../data/jutsuCatalog';
+import {
+  getChallengeDefinition,
+  PLAYABLE_CHALLENGES,
+} from '../data/challengeCatalog';
+import {
+  ChallengeDefinition,
+  ChallengeJutsuId,
+  ChallengePhase,
+  ChallengeProgress,
+} from '../types/challenge';
+import {
+  advanceChallenge,
+  createChallengeProgress,
+  shouldPublishChallengeProgress,
+} from '../utils/challengeValidator';
+import { ShinobiChallenge } from './ShinobiChallenge';
 import { KonohaLeafSymbol } from './HandSignDiagram';
 import {
   createInitialRenderState,
@@ -54,6 +70,7 @@ interface ShinobiTrainingOverlayProps {
   onCaptureMedia: (item: CapturedMediaItem) => void;
   onDeleteMedia: (id: string) => void;
   onReturnToVillage: () => void;
+  onChallengeActiveChange: (active: boolean) => void;
 }
 
 const CANVAS_W = 1280;
@@ -75,6 +92,7 @@ export function ShinobiTrainingOverlay({
   onCaptureMedia,
   onDeleteMedia,
   onReturnToVillage,
+  onChallengeActiveChange,
 }: ShinobiTrainingOverlayProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -101,7 +119,23 @@ export function ShinobiTrainingOverlay({
   // Target Jutsu being trained for (Rasengan, Chidori, or Shadow Clone)
   const [targetJutsuId, setTargetJutsuId] = useState<Exclude<JutsuType, 'none'>>('rasengan');
 
-  // Multi-frame stability counter to confirm full hand sign sequence before activation
+  // SHINOBI TRAINING CHALLENGE — selection / preparation / live / completion.
+  // The challenge is driven by the existing detection loop and never owns a
+  // camera stream, MediaPipe instance, or Jutsu effect of its own.
+  const [challengePhase, setChallengePhase] = useState<ChallengePhase>('studio');
+  const [challengeJutsuId, setChallengeJutsuId] =
+    useState<ChallengeJutsuId>('rasengan');
+  const [challengeProgress, setChallengeProgress] =
+    useState<ChallengeProgress>(() => createChallengeProgress());
+  const challengePhaseRef = useRef<ChallengePhase>('studio');
+  const challengeProgressRef = useRef<ChallengeProgress>(challengeProgress);
+  const challengeDefinitionRef = useRef<ChallengeDefinition>(
+    getChallengeDefinition(challengeJutsuId)
+  );
+  const challengeCompletionRef = useRef(false);
+  const restoreAutoDetectRef = useRef<boolean | null>(null);
+
+  // Multi-frame stability counter for the existing studio activation path
   const stableSignStreakRef = useRef<{ jutsu: JutsuType; count: number }>({
     jutsu: 'none',
     count: 0,
@@ -274,6 +308,110 @@ export function ShinobiTrainingOverlay({
     onDetectionUpdate,
     targetJutsuId,
   };
+  challengeDefinitionRef.current = getChallengeDefinition(challengeJutsuId);
+
+  // Clears the existing activation state without touching the renderers or
+  // creating another activation implementation.
+  const clearJutsu = useCallback(() => {
+    if (jutsuExpirationTimerRef.current) {
+      window.clearTimeout(jutsuExpirationTimerRef.current);
+      jutsuExpirationTimerRef.current = null;
+    }
+    stableSignStreakRef.current = { jutsu: 'none', count: 0 };
+    onSelectJutsu('none');
+  }, [onSelectJutsu]);
+
+  const publishChallengePhase = useCallback(
+    (phase: ChallengePhase) => {
+      challengePhaseRef.current = phase;
+      setChallengePhase(phase);
+      onChallengeActiveChange(phase !== 'studio');
+    },
+    [onChallengeActiveChange]
+  );
+
+  const resetChallenge = useCallback((startedAt: number | null = null) => {
+    const fresh = createChallengeProgress(startedAt);
+    challengeProgressRef.current = fresh;
+    setChallengeProgress(fresh);
+    challengeCompletionRef.current = false;
+    stableSignStreakRef.current = { jutsu: 'none', count: 0 };
+  }, []);
+
+  const restoreAutoDetect = useCallback(() => {
+    if (restoreAutoDetectRef.current !== null) {
+      onUpdateSettings({ autoDetect: restoreAutoDetectRef.current });
+      restoreAutoDetectRef.current = null;
+    }
+  }, [onUpdateSettings]);
+
+  const openChallenge = useCallback(() => {
+    clearJutsu();
+    resetChallenge();
+    publishChallengePhase('select');
+  }, [clearJutsu, publishChallengePhase, resetChallenge]);
+
+  const selectChallenge = useCallback(
+    (id: ChallengeJutsuId) => {
+      const definition = getChallengeDefinition(id);
+      if (!definition.available) return;
+      clearJutsu();
+      resetChallenge();
+      setChallengeJutsuId(id);
+      publishChallengePhase('learn');
+    },
+    [clearJutsu, publishChallengePhase, resetChallenge]
+  );
+
+  const startChallenge = useCallback(() => {
+    const definition = getChallengeDefinition(challengeJutsuId);
+    if (!definition.available || definition.steps.length === 0) return;
+    clearJutsu();
+    resetChallenge(Date.now());
+    if (!latestPropsRef.current.settings.autoDetect) {
+      restoreAutoDetectRef.current = false;
+      onUpdateSettings({ autoDetect: true });
+    }
+    if (!latestPropsRef.current.cameraActive) onCameraActiveChange(true);
+    publishChallengePhase('live');
+  }, [
+    challengeJutsuId,
+    clearJutsu,
+    onCameraActiveChange,
+    onUpdateSettings,
+    publishChallengePhase,
+    resetChallenge,
+  ]);
+
+  const restartChallenge = useCallback(() => {
+    clearJutsu();
+    resetChallenge(Date.now());
+    publishChallengePhase('live');
+  }, [clearJutsu, publishChallengePhase, resetChallenge]);
+
+  const exitChallenge = useCallback(() => {
+    clearJutsu();
+    resetChallenge();
+    restoreAutoDetect();
+    publishChallengePhase('studio');
+  }, [clearJutsu, publishChallengePhase, resetChallenge, restoreAutoDetect]);
+
+  const chooseAnotherChallenge = useCallback(() => {
+    clearJutsu();
+    resetChallenge();
+    publishChallengePhase('select');
+  }, [clearJutsu, publishChallengePhase, resetChallenge]);
+
+  const handleReturn = useCallback(() => {
+    if (challengePhaseRef.current !== 'studio') exitChallenge();
+    onReturnToVillage();
+  }, [exitChallenge, onReturnToVillage]);
+
+  // Leaving the studio while a challenge is running ends its recognition
+  // lifecycle and restores normal studio controls.
+  useEffect(() => {
+    if (!visible && challengePhaseRef.current !== 'studio') exitChallenge();
+  }, [visible, exitChallenge]);
 
   // Composite Canvas loop
   useEffect(() => {
@@ -326,36 +464,74 @@ export function ShinobiTrainingOverlay({
             notifyDetection(detection);
           }
 
-          // Strict lifecycle: Only activate Jutsu when the user actually performs the required hand-sign sequence
-          const detected = detection.detectedJutsu;
-          const confidence = detection.confidence;
+          const phase = challengePhaseRef.current;
 
-          if (detected !== 'none' && confidence >= 0.85) {
-            if (stableSignStreakRef.current.jutsu === detected) {
-              stableSignStreakRef.current.count += 1;
-            } else {
-              stableSignStreakRef.current = { jutsu: detected, count: 1 };
-            }
+          if (phase === 'live') {
+            // Challenge lifecycle: the existing detection result is evaluated
+            // by the sequence validator. The studio auto-activation path is
+            // disabled while any challenge screen is open.
+            const definition = challengeDefinitionRef.current;
+            const result = advanceChallenge(
+              challengeProgressRef.current,
+              detection,
+              definition,
+              now
+            );
+            challengeProgressRef.current = result.state;
+            setChallengeProgress((previous) =>
+              shouldPublishChallengeProgress(previous, result.state)
+                ? result.state
+                : previous
+            );
 
-            // Requires 4 consecutive stable detection frames (preventing spurious triggers)
-            if (stableSignStreakRef.current.count >= 4) {
-              if (currentJutsu !== detected) {
-                notifyJutsu(detected);
+            if (result.completedNow && !challengeCompletionRef.current) {
+              challengeCompletionRef.current = true;
+              // Reuse the existing activation function; no second effect path.
+              notifyJutsu(definition.id);
+              setTargetJutsuId(definition.id);
 
-                // Auto-sync target to what was just summoned
-                setTargetJutsuId(detected);
-
-                // Auto reset Jutsu after 7.5 seconds of channel duration
-                if (jutsuExpirationTimerRef.current) {
-                  window.clearTimeout(jutsuExpirationTimerRef.current);
-                }
-                jutsuExpirationTimerRef.current = window.setTimeout(() => {
-                  notifyJutsu('none');
-                }, 7500);
+              if (jutsuExpirationTimerRef.current) {
+                window.clearTimeout(jutsuExpirationTimerRef.current);
               }
+              jutsuExpirationTimerRef.current = window.setTimeout(() => {
+                notifyJutsu('none');
+              }, 7500);
+
+              challengePhaseRef.current = 'complete';
+              setChallengePhase('complete');
             }
-          } else {
-            stableSignStreakRef.current = { jutsu: 'none', count: 0 };
+          } else if (phase === 'studio') {
+            // Strict lifecycle: Only activate Jutsu when the user actually performs the required hand-sign sequence
+            const detected = detection.detectedJutsu;
+            const confidence = detection.confidence;
+
+            if (detected !== 'none' && confidence >= 0.85) {
+              if (stableSignStreakRef.current.jutsu === detected) {
+                stableSignStreakRef.current.count += 1;
+              } else {
+                stableSignStreakRef.current = { jutsu: detected, count: 1 };
+              }
+
+              // Requires 4 consecutive stable detection frames (preventing spurious triggers)
+              if (stableSignStreakRef.current.count >= 4) {
+                if (currentJutsu !== detected) {
+                  notifyJutsu(detected);
+
+                  // Auto-sync target to what was just summoned
+                  setTargetJutsuId(detected);
+
+                  // Auto reset Jutsu after 7.5 seconds of channel duration
+                  if (jutsuExpirationTimerRef.current) {
+                    window.clearTimeout(jutsuExpirationTimerRef.current);
+                  }
+                  jutsuExpirationTimerRef.current = window.setTimeout(() => {
+                    notifyJutsu('none');
+                  }, 7500);
+                }
+              }
+            } else {
+              stableSignStreakRef.current = { jutsu: 'none', count: 0 };
+            }
           }
         }
       }
@@ -658,10 +834,29 @@ export function ShinobiTrainingOverlay({
                 : 'bg-zinc-500'
             }`}
           />
-          <span className="font-sub text-xs tracking-wider truncate max-w-sm">{trainingFeedback}</span>
+          <span className="font-sub text-xs tracking-wider truncate max-w-sm">
+            {challengePhase !== 'studio'
+              ? `CHALLENGE · ${challengeProgress.feedback.replace(/-/g, ' ').toUpperCase()}`
+              : trainingFeedback}
+          </span>
         </div>
 
         <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={
+              challengePhase === 'studio' ? openChallenge : exitChallenge
+            }
+            className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 font-sub text-xs font-medium tracking-[0.18em] backdrop-blur-md transition uppercase active:scale-95 ${
+              challengePhase === 'studio'
+                ? 'border-white/15 bg-black/60 text-zinc-300 hover:border-[#EA580C] hover:text-white'
+                : 'border-sky-400/50 bg-black/70 text-sky-200 hover:bg-sky-500/15'
+            }`}
+          >
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{challengePhase === 'studio' ? 'Challenge' : 'Exit Challenge'}</span>
+          </button>
+
           {gallery.length > 0 && (
             <button
               type="button"
@@ -676,7 +871,7 @@ export function ShinobiTrainingOverlay({
 
           <button
             type="button"
-            onClick={onReturnToVillage}
+            onClick={handleReturn}
             className="inline-flex items-center gap-2 rounded-full border border-[#EA580C]/80 bg-black/70 px-4 py-2 font-sub text-xs font-medium tracking-[0.18em] text-[#FAFAF9] backdrop-blur-md transition hover:bg-[#EA580C] hover:text-white uppercase shadow-md active:scale-95"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -717,8 +912,29 @@ export function ShinobiTrainingOverlay({
             className="h-full w-full object-cover"
           />
 
+          {/* SHINOBI TRAINING CHALLENGE — reuses this same canvas and stream. */}
+          {challengePhase !== 'studio' && (
+            <ShinobiChallenge
+              phase={challengePhase}
+              challenges={PLAYABLE_CHALLENGES}
+              challenge={challengeDefinitionRef.current}
+              progress={challengeProgress}
+              cameraActive={cameraActive}
+              trackerStatus={trackerStatus}
+              autoDetect={settings.autoDetect}
+              onSelectChallenge={selectChallenge}
+              onStart={startChallenge}
+              onRestart={restartChallenge}
+              onExit={exitChallenge}
+              onChooseAnother={chooseAnotherChallenge}
+              onRetry={restartChallenge}
+              onEnableCamera={() => onCameraActiveChange(true)}
+              onEnableAutoDetect={() => onUpdateSettings({ autoDetect: true })}
+            />
+          )}
+
           {/* Active Jutsu Banner Overlay */}
-          {isJutsuActive && (
+          {isJutsuActive && challengePhase === 'studio' && (
             <div className="pointer-events-none absolute left-4 top-4 z-20 flex items-center gap-2 rounded-full border border-sky-400/50 bg-black/75 px-4 py-1.5 backdrop-blur-md shadow-xl">
               <Sparkles className="h-3.5 w-3.5 text-sky-400 animate-spin" />
               <span className="font-sub text-xs font-medium tracking-[0.2em] text-sky-300 uppercase">
@@ -728,7 +944,7 @@ export function ShinobiTrainingOverlay({
           )}
 
           {/* Recording Indicator */}
-          {isRecording && (
+          {isRecording && challengePhase === 'studio' && (
             <div className="pointer-events-none absolute left-4 bottom-20 z-20 flex items-center gap-2 rounded-full bg-red-600/90 px-3 py-1 font-mono text-xs font-semibold tabular-nums text-white shadow-lg animate-pulse">
               <span className="h-2 w-2 rounded-full bg-white" />
               <span>REC {formatDuration(recordSeconds)}</span>
@@ -736,7 +952,7 @@ export function ShinobiTrainingOverlay({
           )}
 
           {/* Shutter Flash */}
-          {flashActive && (
+          {flashActive && challengePhase === 'studio' && (
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 z-30 bg-white/85"
@@ -744,7 +960,7 @@ export function ShinobiTrainingOverlay({
           )}
 
           {/* Pre-Permission / Camera Standby Card */}
-          {!cameraActive && !useDemoPractice && (
+          {challengePhase === 'studio' && !cameraActive && !useDemoPractice && (
             <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#0D0C0B]/90 px-6 text-center backdrop-blur-sm">
               <div className="flex h-14 w-14 items-center justify-center rounded-full border border-[#EA580C]/60 bg-[#EA580C]/15 text-[#EA580C] shadow-lg">
                 <Camera className="h-6 w-6" aria-hidden="true" />
@@ -788,7 +1004,7 @@ export function ShinobiTrainingOverlay({
           )}
 
           {/* Quick Floating Camera Controls (Top Right) */}
-          {cameraActive && (
+          {challengePhase === 'studio' && cameraActive && (
             <div className="absolute right-4 top-4 z-20 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/60 p-1.5 backdrop-blur-md shadow-lg">
               <button
                 type="button"
@@ -832,6 +1048,7 @@ export function ShinobiTrainingOverlay({
           )}
 
           {/* SNAPCHAT-STYLE HORIZONTAL FILTER CAROUSEL (BOTTOM-CENTRE OF CAMERA) */}
+          {challengePhase === 'studio' && (
           <div className="absolute inset-x-0 bottom-4 z-20 flex flex-col items-center justify-end pointer-events-none">
             <div className="pointer-events-auto flex items-center gap-3.5 overflow-x-auto rounded-full border border-white/20 bg-black/80 px-4 py-2 backdrop-blur-xl shadow-2xl max-w-[94%] scrollbar-none">
               {/* Shutter capture button on left of carousel */}
@@ -906,10 +1123,12 @@ export function ShinobiTrainingOverlay({
               </button>
             </div>
           </div>
+          )}
         </div>
       </div>
 
       {/* 3. BELOW CAMERA — CLEAN TELEMETRY & HAND-SIGN SEQUENCE PROGRESS */}
+      {challengePhase === 'studio' && (
       <div className="mx-auto w-full max-w-5xl">
         <div className="rounded-2xl border border-white/10 bg-black/60 p-3 sm:p-3.5 backdrop-blur-md shadow-lg">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:items-center">
@@ -1053,6 +1272,7 @@ export function ShinobiTrainingOverlay({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }
