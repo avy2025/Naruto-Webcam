@@ -7,6 +7,7 @@ import konohaGateViewImg from '../assets/images/konoha_gate_view_1795781530394.j
 import konohaFriendsCloseImg from '../assets/images/konoha_friends_close_1795781528259.jpg';
 import { KonohaAtmosphereCanvas } from './KonohaAtmosphereCanvas';
 import { KonohaLeafSymbol } from './HandSignDiagram';
+import { NinjaScroll } from './NinjaScroll';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -447,24 +448,18 @@ export function KonohaJourney({
                 hands and your webcam.
               </p>
 
-              {/* Pill Button matching reference: dark background with warm orange border and leaf icon */}
+              {/* Scene 1 Primary Ninja Scroll */}
               <div
                 className="animate-shinobi-enter mt-6"
                 style={{ animationDelay: '380ms' }}
               >
-                <button
-                  type="button"
+                <NinjaScroll
+                  variant="entrance"
+                  title="ENTER THE VILLAGE"
+                  subtitle="YOUR JOURNEY AS A SHINOBI BEGINS."
+                  icon={<KonohaLeafSymbol className="h-4 w-4" />}
                   onClick={() => scrollToStage(2)}
-                  className="group inline-flex items-center gap-3 rounded-full border border-[#EA580C]/80 bg-black/60 px-6 py-3 font-sub text-xs font-medium tracking-[0.2em] text-[#F5F5F4] backdrop-blur-md shadow-[0_4px_20px_rgba(0,0,0,0.5)] transition-all duration-200 hover:border-[#F97316] hover:bg-black/80 hover:text-white active:scale-95 uppercase"
-                >
-                  <KonohaLeafSymbol className="h-4 w-4 text-[#EA580C] transition-transform duration-200 group-hover:scale-110" />
-                  <span className="h-3.5 w-px bg-white/20" aria-hidden="true" />
-                  <span>ENTER THE VILLAGE</span>
-                  <ArrowRight
-                    className="h-3.5 w-3.5 text-zinc-300 transition-transform duration-200 group-hover:translate-x-1"
-                    aria-hidden="true"
-                  />
-                </button>
+                />
               </div>
             </div>
           </div>
@@ -527,17 +522,15 @@ export function KonohaJourney({
                 prepare yourself for shinobi training with your squad.
               </p>
 
-              {/* Clean stacked buttons on mobile, row on tablet/desktop */}
+              {/* Clean stacked scrolls/actions on mobile, row on tablet/desktop */}
               <div className="mt-6 flex flex-col items-start gap-3.5 sm:flex-row sm:items-center">
-                <button
-                  type="button"
+                <NinjaScroll
+                  variant="explore"
+                  title="EXPLORE JUTSU"
+                  subtitle="DISCOVER THE TECHNIQUES OF THE SHINOBI WORLD."
+                  icon={<BookOpen className="h-4 w-4" aria-hidden="true" />}
                   onClick={onOpenExplorer}
-                  className="group inline-flex items-center gap-3 rounded-full border border-[#EA580C]/80 bg-black/60 px-6 py-3 font-sub text-xs font-medium tracking-[0.2em] text-[#F5F5F4] backdrop-blur-md shadow-[0_4px_20px_rgba(0,0,0,0.5)] transition-all duration-200 hover:border-[#F97316] hover:bg-black/80 hover:text-white active:scale-95 uppercase shrink-0"
-                >
-                  <BookOpen className="h-4 w-4 text-[#EA580C]" aria-hidden="true" />
-                  <span className="h-3.5 w-px bg-white/20" aria-hidden="true" />
-                  <span>EXPLORE JUTSU</span>
-                </button>
+                />
 
                 <button
                   type="button"
@@ -590,21 +583,15 @@ export function KonohaJourney({
                 your chakra.
               </p>
 
-              {/* Button with clear boundaries */}
+              {/* Scene 3 Mission Scroll */}
               <div className="mt-6 flex flex-wrap items-center gap-4">
-                <button
-                  type="button"
+                <NinjaScroll
+                  variant="mission"
+                  title="START SHINOBI TRAINING"
+                  subtitle="YOUR TRAINING BEGINS NOW."
+                  icon={<Camera className="h-4 w-4" aria-hidden="true" />}
                   onClick={onStartTraining}
-                  className="group inline-flex items-center gap-3 rounded-full border border-[#EA580C]/80 bg-black/60 px-7 py-3.5 font-sub text-xs font-medium tracking-[0.2em] text-[#F5F5F4] backdrop-blur-md shadow-[0_4px_24px_rgba(0,0,0,0.5)] transition-all duration-200 hover:border-[#F97316] hover:bg-black/80 hover:text-white active:scale-95 uppercase"
-                >
-                  <Camera className="h-4 w-4 text-[#EA580C]" aria-hidden="true" />
-                  <span className="h-3.5 w-px bg-white/20" aria-hidden="true" />
-                  <span>START SHINOBI TRAINING</span>
-                  <ArrowRight
-                    className="h-3.5 w-3.5 text-zinc-300 transition-transform duration-200 group-hover:translate-x-1"
-                    aria-hidden="true"
-                  />
-                </button>
+                />
               </div>
             </div>
           </div>
