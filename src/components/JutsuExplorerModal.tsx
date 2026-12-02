@@ -92,8 +92,8 @@ export function JutsuExplorerModal({
           </button>
         </div>
 
-        {/* Technique Selector Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto border-b border-white/10 bg-[#110F0D] px-5 py-3 sm:px-7 scrollbar-none">
+        {/* Technique Selector Mission Scrolls */}
+        <div className="flex items-center gap-3 overflow-x-auto border-b border-white/10 bg-[#110F0D] px-5 py-3.5 sm:px-7 scrollbar-none">
           {JUTSU_CATALOG.map((item) => {
             const selected = item.id === entry.id;
             return (
@@ -101,16 +101,36 @@ export function JutsuExplorerModal({
                 key={item.id}
                 type="button"
                 onClick={() => handleSelect(item.id)}
-                className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 font-sub text-xs font-medium tracking-wider transition whitespace-nowrap shrink-0 ${
+                className={`group relative inline-flex items-stretch shrink-0 transition-transform duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C] rounded-sm ${
                   selected
-                    ? 'border-[#EA580C] bg-[#EA580C] text-white shadow-md'
-                    : 'border-white/10 bg-black/40 text-zinc-400 hover:border-white/25 hover:text-zinc-200'
+                    ? '-translate-y-0.5'
+                    : 'opacity-80 hover:opacity-100 hover:-translate-y-0.5'
                 }`}
               >
-                <span className="text-xs tracking-wide">
-                  {item.name}
+                <span
+                  aria-hidden="true"
+                  className="w-2 shrink-0 rounded-full border border-[#2D1A0E]/80 bg-gradient-to-r from-[#4A2E1A] via-[#8C5835] to-[#3B2313] shadow-sm"
+                />
+                <span
+                  className={`-mx-0.5 flex items-center gap-2 border-y px-3.5 py-1.5 font-sub text-xs font-semibold tracking-wider whitespace-nowrap transition-colors ${
+                    selected
+                      ? 'border-[#C2591B]/70 bg-gradient-to-b from-[#F5E9D0] to-[#E5D0A6] text-[#1C1917] shadow-[0_4px_12px_rgba(0,0,0,0.45)]'
+                      : 'border-[#8C6D46]/40 bg-gradient-to-b from-[#2A231C] to-[#1E1914] text-[#E7D8BE] group-hover:from-[#362D24] group-hover:to-[#27201A]'
+                  }`}
+                >
+                  <span className="text-xs tracking-wide">{item.name}</span>
+                  <span
+                    className={`text-[11px] ${
+                      selected ? 'text-[#6B543D]' : 'opacity-65'
+                    }`}
+                  >
+                    · {item.japaneseName}
+                  </span>
                 </span>
-                <span className="opacity-70 text-[11px]">· {item.japaneseName}</span>
+                <span
+                  aria-hidden="true"
+                  className="w-2 shrink-0 rounded-full border border-[#2D1A0E]/80 bg-gradient-to-r from-[#3B2313] via-[#8C5835] to-[#4A2E1A] shadow-sm"
+                />
               </button>
             );
           })}
